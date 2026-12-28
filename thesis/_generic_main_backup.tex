@@ -1,0 +1,57 @@
+% MSc in Computer Science Dissertation, University of Moratuwa
+% NOTE: replace this preamble with the official UoM CSE thesis template when available.
+% Compile on Overleaf (pdfLaTeX + BibTeX) or locally with: latexmk -pdf main.tex
+\documentclass[12pt,a4paper,oneside]{report}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1in,left=1.5in]{geometry}
+\usepackage{setspace}\onehalfspacing
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs,tabularx,longtable,multirow}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage[table]{xcolor}
+\usepackage{caption}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\usepackage{cite}
+\usepackage[colorinlistoftodos,textsize=footnotesize]{todonotes}
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\title{One-Shot and Zero-Shot Recognition of Ancient Sinhala Inscription Characters:\\
+Siamese Metric Learning versus Vision-Language Foundation Models}
+\author{Thilakarathna B.R.M\\248284B}
+\date{2027}
+
+\begin{document}
+
+\maketitle
+\pagenumbering{roman}
+% \include{frontmatter/declaration}
+% \include{frontmatter/abstract}
+% \include{frontmatter/acknowledgement}
+\tableofcontents
+\listoffigures
+\listoftables
+\listoftodos
+
+\clearpage
+\pagenumbering{arabic}
+
+\input{chapters/ch1_introduction}
+\input{chapters/ch2_background}
+\input{chapters/ch3_literature_review}
+% \input{chapters/ch4_dataset}
+% \input{chapters/ch5_methodology}
+% \input{chapters/ch6_results}
+% \input{chapters/ch7_discussion}
+% \input{chapters/ch8_conclusion}
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

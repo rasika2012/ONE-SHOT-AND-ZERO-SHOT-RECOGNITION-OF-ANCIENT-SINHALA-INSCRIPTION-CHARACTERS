@@ -1,0 +1,42 @@
+# OS / editor
+.DS_Store
+.claude/settings.local.json
+
+# Third-party paper PDFs (copyrighted; too large for GitHub) — see literature/review_matrix.md + references.bib
+literature/papers/
+
+# Research data (source scans may not be redistributable; large)
+data/raw/
+data/processed/
+
+# Template archive (already extracted to thesis/_template_original/)
+UoM_Thesis_Template.zip
+
+# LaTeX build artefacts
+*.aux
+*.log
+*.bbl
+*.blg
+*.out
+*.toc
+*.lof
+*.lot
+*.xdv
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.glo
+*.ist
+thesis/main_draft.pdf
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
+wandb/
+mlruns/
+
+# Local export zips (e.g. for Overleaf upload)
+thesis.zip

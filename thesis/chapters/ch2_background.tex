@@ -1,0 +1,435 @@
+% =====================================================================
+% Chapter 2: Background
+% =====================================================================
+\chapter{Background}
+\label{ch:background}
+
+This chapter sets out the concepts and technical foundations on which the rest of the dissertation depends. It begins with the script and the material it is written on: the development of the Sinhala script from Brahmi, the media on which inscriptions survive, and the palaeographic sources used as references (Section~\ref{sec:bg-script}). It then covers, in roughly the order in which they are used in the experimental pipeline, image preprocessing for inscription images (Section~\ref{sec:bg-preproc}), convolutional networks and transfer learning (Section~\ref{sec:bg-cnn}), metric learning and Siamese networks (Section~\ref{sec:bg-metric}), the few-shot and zero-shot learning formulation (Section~\ref{sec:bg-fsl}), vision transformers and self-supervised foundation models (Section~\ref{sec:bg-vit}), vision-language models and in-context learning (Section~\ref{sec:bg-vlm}), and finally the evaluation metrics and statistical tests used to compare methods (Section~\ref{sec:bg-eval}). The treatment is deliberately expository: the aim is to fix notation and explain how each technique works. A critical appraisal of how these techniques have been applied in prior work, and of their limitations, is deferred to Chapter~\ref{ch:litreview}.
+
+% ---------------------------------------------------------------------
+\section{Ancient Sinhala Script and Epigraphy}
+\label{sec:bg-script}
+
+\subsection{From Brahmi to Sinhala}
+
+The Sinhala script belongs to the family of scripts descended from Brahmi. Like other members of that family it is an abugida: each consonant sign carries an inherent vowel, and other vowels are written by attaching dependent vowel signs to the consonant \todo{cite: general reference on Sinhala as a Brahmi-derived abugida}. This structure matters for recognition, because a single written unit may combine a base consonant with one or more diacritic strokes, and small differences in those strokes change the reading.
+
+The earliest written records of Sri Lanka are short inscriptions in an early form of Brahmi. Paranavitana's first volume of \emph{Inscriptions of Ceylon} collects cave inscriptions dated from the third century BCE to the first century CE, together with other inscriptions in the early Brahmi script \cite{paranavitana1970inscriptions}. Over the following centuries the letter forms changed gradually. Fernando traces this palaeographic development of Brahmi in Sri Lanka from the third century BCE to the seventh century CE, comparing the local forms with Asokan and South Indian Brahmi and discussing the influence of Pallava-Grantha letter forms during the transition towards the Sinhala script \cite{fernando_brahmi_ceylon}. Through further change the script reached its medieval form and, eventually, the modern Sinhala script \todo{verify: dating of the transitional and medieval phases against Fernando and Paranavitana}.
+
+For computational work a coarse periodisation is useful. Heenkenda and Fernando divide Sinhala inscriptions from the third century BCE to the present into five palaeographic eras, namely \emph{Early Brahmi}, \emph{Late Brahmi}, \emph{Transitional Brahmi}, \emph{Medieval Sinhala} and \emph{Modern Sinhala}, and use these eras as class labels for dating whole inscription images \cite{heenkenda2023chronological}. Surasinghe and Thanikasalam likewise predict the era of individual letters cut from estampages, and note that letters from the transition between two eras need special treatment \cite{surasinghe2024period}. This dissertation adopts the same five-era scheme to describe the period of each character sample. Era boundaries are, however, a convention imposed on a continuous process. A given character may look quite different in two inscriptions assigned to the same era, and quite similar in inscriptions on either side of a boundary. This intra-class variation over time is one of the central reasons why recognition of ancient Sinhala characters is hard, and why a method that can match a glyph against a period-specific reference is attractive.
+
+\subsection{Inscription media}
+
+Sinhala inscriptions survive on several kinds of surface. The early Brahmi corpus consists largely of inscriptions cut into the rock of natural caves \cite{paranavitana1970inscriptions}; later records were also carved on rock surfaces, stone slabs and pillars \todo{verify: list of media and their typical periods; cite Paranavitana or Epigraphia Zeylanica}. In all of these, a character is a groove cut into stone rather than ink on a bright background. In a photograph, a stroke is therefore visible only through shading, which depends on the angle of illumination, the depth of the cut and the state of the surface. Erosion, lichen, cracks and later damage add further texture that can resemble strokes.
+
+Because carved inscriptions are difficult to photograph evenly, epigraphers have long made \emph{estampages}: paper impressions taken from the inscribed surface, on which the carved strokes appear as a contrasting pattern. Estampages are the source of much computational work on Sri Lankan inscriptions. Ruwanmini et al.\ built their character recognition data from estampage images of tenth- to twelfth-century inscriptions from Anuradhapura \cite{ruwanmini2023sinhala}, and Surasinghe and Thanikasalam cut their 7,012 letter images from estampages \cite{surasinghe2024period}. Published editions reproduce estampages, photographs or hand drawings as plates. The imaging route therefore introduces a \emph{medium} variable (photograph, estampage, printed plate, drawing) that is independent of the character identity and must be controlled in evaluation.
+
+\subsection{Palaeographic reference sources}
+
+Three kinds of published source are relevant here. The first is the corpus editions. \emph{Epigraphia Zeylanica} is the long-running series in which inscriptions were edited, transliterated and translated, with plates; volumes~1 and~3 were edited by Wickremasinghe (the latter with Codrington) and volume~4 by Paranavitana \cite{wickremasinghe_ez1,wickremasinghe_ez3,paranavitana_ez4}. Paranavitana's \emph{Inscriptions of Ceylon}, volume~I, gives the early Brahmi cave corpus with an extensive introduction and plates \cite{paranavitana1970inscriptions}. The second is palaeographic studies such as Fernando's, which describe how individual letter forms developed and refer to comparative charts of letter forms by period \cite{fernando_brahmi_ceylon}. The third is the \emph{script chart}: a table with one row per character and one column per period, giving a single canonical drawing of each letter form. Fernando refers to such a chart by C.~W.~Nicholas \cite{fernando_brahmi_ceylon}, and the plates of \emph{Epigraphia Zeylanica} volume~4 are reported to include a table of Sinhalese script from the fourth to the ninth century \todo{verify: presence and coverage of a script table in EZ vol.~4 and in Inscriptions of Ceylon vol.~I}.
+
+Script charts are central to research question RQ6 (Chapter~\ref{ch:intro}). A chart provides exactly one drawn exemplar per character per period, which is precisely the support set of a one-shot learning problem (Section~\ref{sec:bg-fsl}). Rendered glyphs from modern Sinhala fonts play an analogous role for characters whose modern form is close to the historical one. In both cases the reference image comes from a different domain (a clean drawing or rendering) from the query (a degraded carving), so the recognition problem is one of cross-domain matching.
+
+% ---------------------------------------------------------------------
+\section{Digital Image Preprocessing for Inscriptions}
+\label{sec:bg-preproc}
+
+Preprocessing converts a raw photograph, scan or estampage image into a normalised character crop suitable for a learned model. This section defines the operations used, with the caveat that for carved stone some of them, binarisation in particular, may discard useful shading information; for this reason both binarised and grayscale variants are retained in the experiments.
+
+\subsection{Grayscale conversion}
+
+Colour carries little information about character identity in inscription images, so images are first reduced to a single intensity channel. For an RGB pixel with components $(R,G,B)$, a standard luma approximation is
+\begin{equation}
+  I = 0.299\,R + 0.587\,G + 0.114\,B,
+  \label{eq:grayscale}
+\end{equation}
+where $I$ is the resulting grayscale intensity \cite{itu2011bt601}. Throughout this chapter an image is treated as a function $I(x,y)$ over pixel coordinates with $L$ discrete grey levels, typically $L=256$.
+
+\subsection{Contrast enhancement: histogram equalisation and CLAHE}
+
+Let $n_j$ be the number of pixels with grey level $j$ and $n$ the total number of pixels, so that $p(j) = n_j/n$ is the normalised histogram. Global histogram equalisation maps grey level $k$ to
+\begin{equation}
+  T(k) = (L-1)\sum_{j=0}^{k} p(j),
+  \label{eq:histeq}
+\end{equation}
+which spreads the cumulative distribution of intensities approximately uniformly over the available range. On inscription images, where illumination varies across the surface, a single global mapping is a poor fit. Adaptive histogram equalisation (AHE) instead computes the mapping of Equation~\eqref{eq:histeq} within local tiles and interpolates between neighbouring tiles. Because AHE strongly amplifies noise in nearly uniform regions, the contrast-limited variant (CLAHE) clips each local histogram at a threshold (the \emph{clip limit}) and redistributes the clipped counts uniformly across all bins before computing the mapping \cite{pizer1987ahe}. The tile size and clip limit are the two parameters; too aggressive a setting amplifies stone texture along with the strokes.
+
+\subsection{Binarisation: Otsu and Sauvola}
+
+Binarisation assigns each pixel to foreground (stroke) or background. A global method chooses one threshold $t$ for the whole image. Otsu's method selects the $t$ that maximises the between-class variance of the two resulting classes \cite{otsu1979threshold}. With $\omega_0(t)=\sum_{j=0}^{t} p(j)$ and $\omega_1(t)=1-\omega_0(t)$ the class probabilities, and $\mu_0(t)$, $\mu_1(t)$ the class mean grey levels,
+\begin{equation}
+  t^{*} = \arg\max_{0 \le t < L} \; \sigma_B^2(t), \qquad
+  \sigma_B^2(t) = \omega_0(t)\,\omega_1(t)\,\bigl[\mu_0(t)-\mu_1(t)\bigr]^2 .
+  \label{eq:otsu}
+\end{equation}
+Otsu's method has no free parameters, but a single threshold cannot cope with shadows and uneven illumination.
+
+Local (adaptive) methods compute a threshold for every pixel from statistics in a window around it. Sauvola and Pietik\"ainen's method uses the local mean $m(x,y)$ and local standard deviation $s(x,y)$ in a $w \times w$ window \cite{sauvola2000adaptive}:
+\begin{equation}
+  T(x,y) = m(x,y)\left[1 + k\left(\frac{s(x,y)}{R} - 1\right)\right],
+  \label{eq:sauvola}
+\end{equation}
+where $R$ is the dynamic range of the standard deviation (commonly $128$ for 8-bit images) and $k>0$ is a sensitivity parameter. A pixel is labelled foreground if $I(x,y) < T(x,y)$ for dark text on a light background (the inequality is reversed when strokes are lighter than the background, as can happen in estampages). In low-contrast regions $s(x,y)$ is small and the threshold falls below the local mean, which suppresses background noise. Binarisation quality is conventionally measured against ground-truth masks using F-measure, pseudo-F-measure, PSNR and distance-reciprocal distortion, as in the DIBCO competitions \cite{pratikakis2019dibco}.
+
+\subsection{Morphological operations}
+
+Binary images are commonly cleaned with mathematical morphology. Let $A$ be the set of foreground pixels and $B$ a small structuring element (for example a $3 \times 3$ square), with $B_z$ denoting $B$ translated to position $z$. Dilation and erosion are
+\begin{equation}
+  A \oplus B = \{\, z \mid B_z \cap A \neq \emptyset \,\}, \qquad
+  A \ominus B = \{\, z \mid B_z \subseteq A \,\},
+  \label{eq:dilate-erode}
+\end{equation}
+and opening and closing are their compositions,
+\begin{equation}
+  A \circ B = (A \ominus B) \oplus B, \qquad
+  A \bullet B = (A \oplus B) \ominus B .
+  \label{eq:open-close}
+\end{equation}
+Opening removes isolated specks smaller than $B$; closing fills small gaps and holes within strokes. Erosion and dilation are also used, with random structuring elements, as augmentations that simulate variation in stroke width \cite{gonzalez2018digital}.
+
+\subsection{Segmentation and normalisation}
+
+This dissertation addresses isolated-character recognition, so a segmentation step must extract one crop per character. The basic tool is connected-component labelling on the binary image: pixels are grouped into components of mutually adjacent foreground pixels (4- or 8-connectivity), and each component's bounding box is a candidate character. Components smaller than a size threshold are discarded as noise. Because a single character may break into several components (for example a consonant and a detached vowel sign), or two touching characters may merge into one, automatic segmentation is followed by manual correction in an annotation tool \cite{dutta2019via}.
+
+Each crop is then normalised. It is padded with background to a square, preserving its aspect ratio, and resized to the fixed input resolution of the model (for example $105 \times 105$ or $224 \times 224$ pixels). Pixel values are scaled to $[0,1]$ and standardised as
+\begin{equation}
+  \hat{I}(x,y) = \frac{I(x,y) - \mu}{\sigma},
+  \label{eq:standardise}
+\end{equation}
+where $\mu$ and $\sigma$ are the mean and standard deviation used when the backbone was pretrained (for ImageNet-pretrained networks, the per-channel ImageNet statistics, with the grayscale channel replicated three times). One geometric constraint is specific to scripts: horizontal flipping, a routine augmentation for natural images, must not be used, because a mirrored glyph is generally a different or invalid character.
+
+% ---------------------------------------------------------------------
+\section{Convolutional Neural Networks and Transfer Learning}
+\label{sec:bg-cnn}
+
+\subsection{Convolution, non-linearity and pooling}
+
+A convolutional neural network (CNN) is built from layers that apply learned filters across the image. For an input feature map $X$ with $C$ channels and a filter $W$ of spatial size $k \times k$, the output at position $(i,j)$ is
+\begin{equation}
+  Y(i,j) = b + \sum_{c=1}^{C} \sum_{m=0}^{k-1} \sum_{n=0}^{k-1} W(c,m,n)\, X(c,\, i+m,\, j+n),
+  \label{eq:conv}
+\end{equation}
+where $b$ is a bias term. (Strictly this is cross-correlation; the distinction from convolution does not matter when the filters are learned.) A layer applies many such filters, producing one output channel each. Because the same weights are applied at every position, a convolutional layer is equivariant to translation and has far fewer parameters than a fully connected layer of the same input size. Each convolution is followed by an element-wise non-linearity, most commonly the rectified linear unit $\mathrm{ReLU}(z)=\max(0,z)$, and often by batch normalisation. Pooling layers (for example $2 \times 2$ max pooling) or strided convolutions reduce the spatial resolution, so that deeper layers respond to larger regions of the input. Early layers thus detect local patterns such as edges and stroke fragments, and later layers combine them into increasingly abstract parts.
+
+For classification into $C$ classes, the final feature map is pooled into a vector $\mathbf{h}$ and passed to a linear layer producing logits $z_c = \mathbf{w}_c^{\top}\mathbf{h} + b_c$. The softmax function converts these to class probabilities, and the network is trained by minimising the cross-entropy loss over a labelled training set:
+\begin{equation}
+  p(y=c \mid \mathbf{x}) = \frac{\exp(z_c)}{\sum_{c'=1}^{C}\exp(z_{c'})}, \qquad
+  \mathcal{L}_{\mathrm{CE}} = -\log p(y = y^{\ast} \mid \mathbf{x}),
+  \label{eq:softmax-ce}
+\end{equation}
+where $y^{\ast}$ is the true label of input $\mathbf{x}$. A classifier of this kind is \emph{closed-set}: it can only output one of the $C$ classes fixed at training time, and adding a new class requires retraining at least the final layer.
+
+\subsection{Residual networks}
+
+Simply stacking more layers makes deep networks harder to optimise. He et al.\ addressed this with residual learning \cite{he2016resnet}. A residual block learns a correction $\mathcal{F}$ to its input rather than a full mapping:
+\begin{equation}
+  \mathbf{y} = \mathcal{F}(\mathbf{x}, \{W_i\}) + \mathbf{x},
+  \label{eq:resblock}
+\end{equation}
+where $\mathbf{x}$ and $\mathbf{y}$ are the input and output of the block and $\mathcal{F}$ is typically two $3\times 3$ convolutions with batch normalisation and ReLU (or, in deeper variants, a $1\times1$--$3\times3$--$1\times1$ ``bottleneck''). When dimensions change, the identity shortcut is replaced by a learned linear projection $W_s\mathbf{x}$. The identity path lets gradients flow directly to earlier layers, which made networks of 50 to 152 layers trainable \cite{he2016resnet}. ResNet-18 and ResNet-50 remain standard backbones, and EfficientNet offers a family of CNNs that scale depth, width and resolution together for a given compute budget \cite{tan2019efficientnet}.
+
+\subsection{ImageNet pretraining and fine-tuning}
+
+Training a deep CNN from random initialisation requires far more labelled images than exist for ancient Sinhala characters. Transfer learning addresses this by first training the network on a large source dataset, most often the ImageNet classification benchmark \cite{deng2009imagenet,russakovsky2015imagenet}, and then reusing its weights for the target task. Two regimes are common. In \emph{feature extraction} the pretrained backbone $f_{\theta}$ is frozen and only a new head is trained on its output. In \emph{fine-tuning} the backbone is initialised with the pretrained weights $\theta_0$ and all or some layers are updated on the target data, usually with a smaller learning rate than the new head, so that general low-level features are retained while higher layers adapt. Heenkenda and Fernando's finding that ImageNet-pretrained networks outperformed a custom CNN for dating small sets of Sinhala inscription images \cite{heenkenda2023chronological} illustrates why transfer learning is the default in data-poor settings. The source domain, however, consists of natural photographs, and features learned there need not suit thin strokes on a textured background; whether fine-tuning closes this gap is an empirical question addressed later in this dissertation.
+
+% ---------------------------------------------------------------------
+\section{Metric Learning and Siamese Networks}
+\label{sec:bg-metric}
+
+\subsection{From classification to similarity}
+
+Metric learning replaces the question ``which of these $C$ classes is this?'' with the question ``how similar are these two images?''. An embedding network $f_{\theta}: \mathcal{X} \rightarrow \mathbb{R}^{D}$ maps an image to a $D$-dimensional vector so that images of the same class lie close together and images of different classes lie far apart. Once such an embedding has been learned, a new image can be classified by comparing it with one or more reference images of each candidate class, including classes that were never seen during training. This is the property that makes metric learning suitable for one-shot recognition.
+
+Two distance functions are used in this dissertation. For embeddings $\mathbf{u}=f_\theta(\mathbf{x}_1)$ and $\mathbf{v}=f_\theta(\mathbf{x}_2)$, the Euclidean distance and the cosine similarity are
+\begin{equation}
+  d_{2}(\mathbf{u},\mathbf{v}) = \lVert \mathbf{u}-\mathbf{v} \rVert_2
+  = \Bigl(\sum_{i=1}^{D}(u_i - v_i)^2\Bigr)^{1/2}, \qquad
+  s_{\cos}(\mathbf{u},\mathbf{v}) = \frac{\mathbf{u}^{\top}\mathbf{v}}{\lVert\mathbf{u}\rVert_2\,\lVert\mathbf{v}\rVert_2}.
+  \label{eq:distances}
+\end{equation}
+When embeddings are L2-normalised to unit length, the two are monotonically related, $d_2^2 = 2 - 2\,s_{\cos}$, so ranking by either gives the same nearest neighbours.
+
+\subsection{Siamese architecture}
+
+A Siamese network consists of two identical branches with \emph{shared weights}, each mapping one input of a pair to an embedding; the two embeddings are then compared by a distance or a learned similarity function. The architecture was introduced by Bromley et al.\ for signature verification, where a new signature is accepted if its distance to the stored reference falls below a threshold \cite{bromley1993signature}. Weight sharing guarantees that the two inputs are embedded by the same function, so the comparison is symmetric and the network learns a general notion of similarity rather than a fixed set of classes. In practice a Siamese network is implemented as a single encoder $f_\theta$ applied to both inputs. Any CNN or transformer backbone can serve as the encoder, followed by a small projection head that produces the final embedding. Three training objectives are commonly attached to this architecture, and a fourth, classification-style objective is often used to train the same kind of embedding.
+
+\subsection{Contrastive loss}
+
+Hadsell, Chopra and LeCun proposed the margin-based contrastive loss for learning an invariant mapping from pairs \cite{hadsell2006dimensionality}. Let $(\mathbf{x}_1,\mathbf{x}_2)$ be a pair with label $y=1$ if both images show the same character and $y=0$ otherwise, and let $d = d_2(f_\theta(\mathbf{x}_1), f_\theta(\mathbf{x}_2))$. Then
+\begin{equation}
+  \mathcal{L}_{\mathrm{con}} = y\,\tfrac{1}{2}\,d^{2} + (1-y)\,\tfrac{1}{2}\,\bigl[\max(0,\, m - d)\bigr]^{2},
+  \label{eq:contrastive}
+\end{equation}
+where $m>0$ is a margin. (Hadsell et al.\ use the opposite label convention, $Y=0$ for similar pairs; the loss is otherwise identical.) Positive pairs are pulled together without limit; negative pairs are pushed apart only until they are at least $m$ apart, after which they contribute nothing. The margin prevents the trivial solution of mapping everything to one point while avoiding wasted effort on negatives that are already well separated.
+
+\subsection{Binary cross-entropy Siamese network}
+
+Koch, Zemel and Salakhutdinov trained a convolutional Siamese network to decide whether two Omniglot characters are the same, and then used it without retraining for one-shot classification of characters from alphabets never seen in training \cite{koch2015siamese,lake2015human}. Instead of a fixed distance, their network computes a weighted L1 distance between the embeddings, followed by a sigmoid:
+\begin{equation}
+  \hat{p}(\mathbf{x}_1,\mathbf{x}_2) = \sigma\Bigl(\sum_{j=1}^{D} \alpha_j \,\bigl| f_{\theta,j}(\mathbf{x}_1) - f_{\theta,j}(\mathbf{x}_2) \bigr| + \beta\Bigr),
+  \label{eq:koch}
+\end{equation}
+where $f_{\theta,j}$ is the $j$-th embedding component, $\alpha_j$ and $\beta$ are learned parameters and $\sigma(z) = 1/(1+e^{-z})$. The network is trained with the binary cross-entropy
+\begin{equation}
+  \mathcal{L}_{\mathrm{BCE}} = -\bigl[\,y\log \hat{p} + (1-y)\log(1-\hat{p})\,\bigr].
+  \label{eq:bce}
+\end{equation}
+At test time a query is compared with one exemplar of each candidate class and assigned to the class with the highest $\hat{p}$.
+
+\subsection{Triplet loss and semi-hard mining}
+
+The triplet loss considers three images at once: an \emph{anchor} $\mathbf{x}^a$, a \emph{positive} $\mathbf{x}^p$ of the same class and a \emph{negative} $\mathbf{x}^n$ of a different class. Schroff et al.\ used it to learn L2-normalised face embeddings in FaceNet \cite{schroff2015facenet}. Writing $\mathbf{f}^a=f_\theta(\mathbf{x}^a)$ and so on, the loss over a set $\mathcal{T}$ of triplets is
+\begin{equation}
+  \mathcal{L}_{\mathrm{tri}} = \sum_{(a,p,n)\in\mathcal{T}} \Bigl[\, \lVert \mathbf{f}^a - \mathbf{f}^p \rVert_2^2 - \lVert \mathbf{f}^a - \mathbf{f}^n \rVert_2^2 + \alpha \,\Bigr]_{+},
+  \label{eq:triplet}
+\end{equation}
+where $[z]_+ = \max(0,z)$ and $\alpha>0$ is the margin. Unlike the contrastive loss, the triplet loss constrains only \emph{relative} distances: the positive must be closer to the anchor than the negative by at least $\alpha$.
+
+Most randomly drawn triplets already satisfy the margin and contribute zero gradient, so the choice of triplets is critical. Selecting the hardest negatives tends to cause collapse early in training. Schroff et al.\ instead used online \emph{semi-hard} mining, choosing within each mini-batch negatives that are farther from the anchor than the positive but still inside the margin \cite{schroff2015facenet}:
+\begin{equation}
+  \lVert \mathbf{f}^a - \mathbf{f}^p \rVert_2^2 \;<\; \lVert \mathbf{f}^a - \mathbf{f}^n \rVert_2^2 \;<\; \lVert \mathbf{f}^a - \mathbf{f}^p \rVert_2^2 + \alpha .
+  \label{eq:semihard}
+\end{equation}
+For character recognition the hard and semi-hard negatives are typically visually similar characters, such as letters differing only in a small diacritic stroke, which is exactly where the embedding most needs to discriminate.
+
+\subsection{ArcFace: additive angular margin}
+
+Pair- and triplet-based losses depend on sampling. An alternative is to train a classifier whose weight vectors act as class \emph{proxies} on the unit hypersphere and to add a margin in angle. In ArcFace \cite{deng2019arcface}, both the embedding $\mathbf{f}_i$ of sample $i$ and the class weight vectors $\mathbf{W}_j$ are L2-normalised, so the logit for class $j$ is $\cos\theta_j$, where $\theta_j$ is the angle between $\mathbf{f}_i$ and $\mathbf{W}_j$. The loss adds an angular margin $m$ to the angle of the true class $y_i$:
+\begin{equation}
+  \mathcal{L}_{\mathrm{arc}} = -\log \frac{e^{\,s\cos(\theta_{y_i} + m)}}{e^{\,s\cos(\theta_{y_i} + m)} + \sum_{j \neq y_i} e^{\,s\cos\theta_j}},
+  \label{eq:arcface}
+\end{equation}
+where $s$ is a scale factor. The margin forces each sample to lie closer in angle to its own class proxy than the plain softmax would require, producing compact classes with clear angular gaps between them, and needs no pair or triplet mining. After training, the proxies are discarded and the normalised embedding is used with cosine similarity, so the model can still compare images of classes absent from training.
+
+Musgrave, Belongie and Lim showed that, once backbone, embedding size and hyperparameter tuning are held constant, the differences between many of these losses are much smaller than originally reported \cite{musgrave2020metric}. This motivates comparing the losses above under one controlled protocol rather than assuming that any one is superior.
+
+% ---------------------------------------------------------------------
+\section{Few-Shot and Zero-Shot Learning}
+\label{sec:bg-fsl}
+
+\subsection{Base and novel classes}
+
+Few-shot learning studies recognition when only a handful of labelled examples are available for the classes of interest. The label space is split into two disjoint sets: \emph{base} classes $\mathcal{C}_{\mathrm{base}}$, for which ample training data exist, and \emph{novel} classes $\mathcal{C}_{\mathrm{novel}}$, with $\mathcal{C}_{\mathrm{base}} \cap \mathcal{C}_{\mathrm{novel}} = \emptyset$, which are seen only at test time through a few examples. A model is trained on base classes and must then recognise novel classes from their few examples, without (or with very little) further training. In this dissertation base classes may come from other scripts (for example the Omniglot alphabets \cite{lake2015human}), from Brahmi datasets, or from the more frequent ancient Sinhala characters, while novel classes are held-out ancient Sinhala characters.
+
+\subsection{The $N$-way $K$-shot episodic formulation}
+
+Evaluation, and often training, is organised in \emph{episodes} \cite{vinyals2016matching}. An $N$-way $K$-shot episode is constructed by sampling $N$ classes $\{c_1,\ldots,c_N\}$ from the relevant class pool, and then sampling for each class $K$ labelled \emph{support} examples and $Q$ further \emph{query} examples. The support set and query set are
+\begin{equation}
+  \mathcal{S} = \bigl\{(\mathbf{x}_i, y_i)\bigr\}_{i=1}^{N K}, \qquad
+  \mathcal{Q} = \bigl\{(\mathbf{x}^{q}_j, y^{q}_j)\bigr\}_{j=1}^{N Q},
+  \label{eq:episode}
+\end{equation}
+with $y_i, y^q_j \in \{1,\ldots,N\}$ and $\mathcal{S} \cap \mathcal{Q} = \emptyset$. The model receives $\mathcal{S}$ with labels and must predict the labels of $\mathcal{Q}$; episode accuracy is the fraction of queries labelled correctly. Labels are re-indexed in each episode, so the model cannot memorise a fixed class identity. The case $K=1$ is \emph{one-shot} learning: a single reference image per class, which is the setting of chart-template recognition. Matching Networks introduced episodic training, in which each mini-batch during training is itself an episode drawn from base classes, so that training mirrors the test condition \cite{vinyals2016matching}. A Siamese network trained on pairs can be evaluated in exactly the same episodic way by comparing each query with the support examples \cite{koch2015siamese}.
+
+An important practical condition for epigraphic data is that support and query images within an episode should come from different inscriptions or sources. Otherwise two crops of the same carved letter, or two characters cut by the same hand on the same slab, could appear on both sides, inflating accuracy through a form of data leakage \cite{kapoor2023leakage}.
+
+\subsection{Prototypical Networks}
+
+Prototypical Networks represent each class in an episode by a single point, the \emph{prototype}, computed as the mean embedding of its support examples \cite{snell2017prototypical}. With $\mathcal{S}_k$ the support examples of class $k$,
+\begin{equation}
+  \mathbf{c}_k = \frac{1}{|\mathcal{S}_k|} \sum_{(\mathbf{x}_i, y_i)\in \mathcal{S}_k} f_\theta(\mathbf{x}_i),
+  \label{eq:prototype}
+\end{equation}
+and a query $\mathbf{x}$ is classified by a softmax over negative distances to the prototypes:
+\begin{equation}
+  p_\theta(y = k \mid \mathbf{x}) = \frac{\exp\bigl(-d(f_\theta(\mathbf{x}), \mathbf{c}_k)\bigr)}{\sum_{k'=1}^{N}\exp\bigl(-d(f_\theta(\mathbf{x}), \mathbf{c}_{k'})\bigr)},
+  \label{eq:protonet}
+\end{equation}
+where Snell et al.\ use the squared Euclidean distance for $d$. Training minimises the negative log-probability of the true class for the queries of each episode. For $K=1$ the prototype is simply the single support embedding, and nearest-prototype classification coincides with nearest-neighbour matching against one template. The same nearest-prototype rule can be applied to \emph{any} fixed embedding, including frozen foundation-model features (Section~\ref{sec:bg-vit}). Chen et al.\ and Tian et al.\ showed that a well-trained embedding followed by such a simple classifier is competitive with elaborate meta-learning algorithms \cite{chen2019closer,tian2020rethinking}, which is why nearest-prototype classification on frozen features serves as a strong baseline here. Other few-shot families learn the comparison function itself \cite{sung2018relation} or meta-learn an initialisation that adapts in a few gradient steps \cite{finn2017maml}; they are described in Chapter~\ref{ch:litreview}.
+
+\subsection{Zero-shot recognition via templates and attributes}
+
+In zero-shot learning no labelled \emph{image} of a novel class from the target domain is available; the class must be recognised from some other description. Two forms are relevant. In attribute- or semantics-based zero-shot learning, each class $k$ is described by a vector $\mathbf{a}_k$ (attributes, a radical or stroke decomposition, or a text embedding), and a function $g_\phi$ maps that description into the image embedding space, so that $\mathbf{c}_k = g_\phi(\mathbf{a}_k)$ replaces the image prototype of Equation~\eqref{eq:prototype}. Snell et al.\ describe precisely this variant of Prototypical Networks \cite{snell2017prototypical}, and decomposition-based zero-shot Chinese character recognition follows the same pattern \cite{cao2020hde,chen2021stroke}. In \emph{template-based} recognition, the class description is itself an image from a different domain: a printed or font-rendered glyph, or a drawing from a script chart. The prototype is then $\mathbf{c}_k = f_\theta(\mathbf{t}_k)$ for template image $\mathbf{t}_k$ \cite{li2020deeptemplate,liu2023openset}. Strictly, template-based recognition is one-shot with a cross-domain support set, since one image per class is given; it is ``zero-shot'' in the sense that no target-domain (inscription) example of the novel class is used. This dissertation therefore uses \emph{zero-shot} for recognition without any image exemplar of the class (as in text-prompted VLMs or CLIP, Sections~\ref{sec:bg-vit} and~\ref{sec:bg-vlm}) and \emph{one-shot from templates} for chart- and font-based support sets.
+
+\subsection{Open-set recognition}
+
+The episodic formulation assumes that every query belongs to one of the $N$ support classes. In real inscriptions this is not guaranteed: a crop may show a character absent from the reference set, a damaged fragment or a segmentation error. \emph{Open-set} recognition allows the model to reject such inputs. With embeddings, the simplest rule is a similarity threshold:
+\begin{equation}
+  \hat{y}(\mathbf{x}) =
+  \begin{cases}
+    \arg\max_k s\bigl(f_\theta(\mathbf{x}), \mathbf{c}_k\bigr) & \text{if } \max_k s\bigl(f_\theta(\mathbf{x}), \mathbf{c}_k\bigr) \ge \tau,\\[2pt]
+    \text{\textsc{unknown}} & \text{otherwise,}
+  \end{cases}
+  \label{eq:openset}
+\end{equation}
+where $s$ is a similarity such as $s_{\cos}$ and $\tau$ is a threshold chosen on validation data. Liu et al.\ formulate open-set text recognition in this spirit, mapping font-rendered glyphs to prototypes and accepting or rejecting samples \cite{liu2023openset}. The choice of $\tau$ trades false acceptances against false rejections, which links open-set recognition to the verification metrics of Section~\ref{sec:bg-eval}.
+
+% ---------------------------------------------------------------------
+\section{Vision Transformers and Self-Supervised Foundation Models}
+\label{sec:bg-vit}
+
+\subsection{The Vision Transformer}
+
+The Vision Transformer (ViT) applies the transformer architecture, originally designed for sequences of word tokens, to images \cite{dosovitskiy2021vit}. An image $\mathbf{x}\in\mathbb{R}^{H\times W\times C}$ is divided into $M = HW/P^2$ non-overlapping patches of size $P\times P$, each flattened to a vector $\mathbf{x}_p^{i}\in\mathbb{R}^{P^2 C}$. Each patch is linearly projected to dimension $D$ by a matrix $\mathbf{E}$, a learnable classification token $\mathbf{x}_{\mathrm{cls}}$ is prepended, and learnable position embeddings $\mathbf{E}_{\mathrm{pos}}$ are added:
+\begin{equation}
+  \mathbf{z}_0 = \bigl[\mathbf{x}_{\mathrm{cls}};\, \mathbf{x}_p^{1}\mathbf{E};\, \mathbf{x}_p^{2}\mathbf{E};\, \ldots;\, \mathbf{x}_p^{M}\mathbf{E}\bigr] + \mathbf{E}_{\mathrm{pos}},
+  \qquad \mathbf{E}\in\mathbb{R}^{(P^2C)\times D}.
+  \label{eq:vit-embed}
+\end{equation}
+The sequence $\mathbf{z}_0$ passes through $L$ transformer layers, each consisting of multi-head self-attention and a feed-forward network with residual connections and layer normalisation. A single attention head computes
+\begin{equation}
+  \mathrm{Attention}(\mathbf{Q},\mathbf{K},\mathbf{V}) = \mathrm{softmax}\!\left(\frac{\mathbf{Q}\mathbf{K}^{\top}}{\sqrt{d_k}}\right)\mathbf{V},
+  \label{eq:attention}
+\end{equation}
+where $\mathbf{Q}$, $\mathbf{K}$ and $\mathbf{V}$ are linear projections of the token sequence into queries, keys and values of dimension $d_k$. Every patch can thus attend to every other patch from the first layer, in contrast to the local receptive fields of a CNN. The output state of the classification token, or the mean of the patch tokens, serves as the image embedding. Because ViTs lack the locality and translation biases built into convolutions, they underperform CNNs when trained from scratch on small datasets and excel only after large-scale pretraining \cite{dosovitskiy2021vit}. For a few hundred ancient Sinhala glyphs, a ViT is therefore useful only as a pretrained backbone.
+
+\subsection{Self-supervised learning}
+
+Self-supervised learning (SSL) trains a representation from unlabelled images by constructing a pretext task from the data itself. In \emph{contrastive} SSL, two randomly augmented views of each image are treated as a positive pair and the views of other images as negatives. SimCLR \cite{chen2020simclr} computes, for a batch of $B$ images ($2B$ views) with projected embeddings $\mathbf{z}$, the normalised temperature-scaled cross-entropy (NT-Xent) loss for a positive pair $(i,j)$:
+\begin{equation}
+  \ell_{i,j} = -\log \frac{\exp\bigl(s_{\cos}(\mathbf{z}_i,\mathbf{z}_j)/\tau\bigr)}{\sum_{k=1}^{2B} \mathbb{1}_{[k\neq i]}\exp\bigl(s_{\cos}(\mathbf{z}_i,\mathbf{z}_k)/\tau\bigr)},
+  \label{eq:ntxent}
+\end{equation}
+where $\tau$ is a temperature and $\mathbb{1}$ the indicator function. This objective is closely related to the supervised losses of Section~\ref{sec:bg-metric}, with augmentation standing in for class labels. MoCo achieves the same effect with small batches by keeping a queue of negatives encoded by a slowly updated momentum encoder \cite{he2020moco}.
+
+DINO removes explicit negatives altogether through \emph{self-distillation} \cite{caron2021dino}. A student network $g_{\theta_s}$ and a teacher network $g_{\theta_t}$ of the same architecture each output a probability distribution over $K$ dimensions, $P_s$ and $P_t$, for different crops of the same image. The student is trained to match the teacher by minimising the cross-entropy $H(P_t, P_s) = -\sum_{k} P_t^{(k)}\log P_s^{(k)}$ over pairs of views, while the teacher is not trained by gradient descent but updated as an exponential moving average of the student,
+\begin{equation}
+  \theta_t \leftarrow \lambda\,\theta_t + (1-\lambda)\,\theta_s ,
+  \label{eq:ema}
+\end{equation}
+with $\lambda$ close to 1. Centring and sharpening of the teacher outputs prevent collapse to a trivial solution. Caron et al.\ observed that the resulting ViT features work well as frozen inputs to a $k$-nearest-neighbour classifier \cite{caron2021dino}, which is the same operation as nearest-prototype few-shot classification.
+
+\subsection{DINOv2}
+
+DINOv2 scales this approach to produce general-purpose frozen visual features \cite{oquab2024dinov2}. It combines DINO-style image-level self-distillation with iBOT-style masked patch objectives, trains on a curated dataset of 142 million images (LVD-142M), and distils a one-billion-parameter ViT-g into smaller ViT-S, ViT-B and ViT-L models. The authors report that its frozen features outperform OpenCLIP on most image- and pixel-level benchmarks without fine-tuning \cite{oquab2024dinov2}; a successor, DINOv3, continues this line \cite{simeoni2025dinov3}. In this dissertation DINOv2 is used as a frozen encoder: each glyph crop is embedded once and classified by the nearest-prototype rule of Equation~\eqref{eq:protonet}, with no training on Sinhala data. Because its training data are natural images, how well these features capture stroke-level differences between glyphs is an open question, examined empirically later in this dissertation.
+
+\subsection{CLIP and zero-shot classification}
+
+CLIP learns aligned image and text representations from 400 million image--caption pairs collected from the web \cite{radford2021clip}. An image encoder $f$ and a text encoder $g$ map a batch of $B$ matched pairs $\{(\mathbf{x}_i, \mathbf{t}_i)\}_{i=1}^{B}$ to normalised embeddings, and the model is trained with a symmetric contrastive objective that identifies the correct pairing among all $B^2$ combinations:
+\begin{equation}
+  \mathcal{L}_{\mathrm{CLIP}} = -\frac{1}{2B}\sum_{i=1}^{B}\left[
+  \log\frac{e^{\,s_{ii}/\tau}}{\sum_{j=1}^{B} e^{\,s_{ij}/\tau}} +
+  \log\frac{e^{\,s_{ii}/\tau}}{\sum_{j=1}^{B} e^{\,s_{ji}/\tau}}\right],
+  \qquad s_{ij} = s_{\cos}\bigl(f(\mathbf{x}_i), g(\mathbf{t}_j)\bigr),
+  \label{eq:clip}
+\end{equation}
+where $\tau$ is a learned temperature. The first term classifies each image against all captions and the second each caption against all images. SigLIP replaces this batch-level softmax with an independent sigmoid loss on every image--text pair \cite{zhai2023siglip}.
+
+Because image and text share an embedding space, CLIP can classify without any labelled images. For candidate classes $k=1,\ldots,N$, each class name is inserted into a prompt such as ``a photo of a \{class\}'' to give text $\mathbf{t}_k$, and
+\begin{equation}
+  p(y = k \mid \mathbf{x}) = \frac{\exp\bigl(s_{\cos}(f(\mathbf{x}), g(\mathbf{t}_k))/\tau\bigr)}{\sum_{k'=1}^{N}\exp\bigl(s_{\cos}(f(\mathbf{x}), g(\mathbf{t}_{k'}))/\tau\bigr)} .
+  \label{eq:clip-zeroshot}
+\end{equation}
+This is the nearest-prototype rule with text-derived prototypes, an instance of the attribute-based zero-shot learning of Section~\ref{sec:bg-fsl}. It works to the extent that the class names and their visual appearance were well represented in the pretraining data. Ancient Sinhala letter names, typically written in transliteration, are unlikely to be; for this reason CLIP is used here mainly as a frozen image encoder for nearest-prototype matching, with text-prompted zero-shot classification as a secondary condition.
+
+% ---------------------------------------------------------------------
+\section{Vision-Language Models and In-Context Learning}
+\label{sec:bg-vlm}
+
+\subsection{Architecture}
+
+A vision-language model (VLM), also called a multimodal large language model, extends a pretrained large language model (LLM) so that it can take images as input and respond in text. Most open VLMs follow the template popularised by LLaVA \cite{liu2023llava}, which has three components: a \emph{vision encoder} $g_{\psi}$, usually a pretrained CLIP- or SigLIP-style ViT, that turns the image into a sequence of patch features; a \emph{projector} $W$ (a linear layer or small multilayer perceptron) that maps those features into the LLM's token-embedding space; and the \emph{LLM} itself, which treats the projected visual tokens $\mathbf{H}_v = W\,g_\psi(\mathbf{x})$ as part of its input sequence. Given a text prompt $\mathbf{w}_{\mathrm{in}}$, the model generates an output $\mathbf{w}=(w_1,\ldots,w_T)$ autoregressively:
+\begin{equation}
+  p(\mathbf{w}\mid \mathbf{x}, \mathbf{w}_{\mathrm{in}}) = \prod_{t=1}^{T} p_{\phi}\bigl(w_t \mid \mathbf{H}_v, \mathbf{w}_{\mathrm{in}}, w_{<t}\bigr),
+  \label{eq:vlm}
+\end{equation}
+where $\phi$ denotes the LLM parameters. Training typically proceeds in stages: the projector is first aligned on image--caption data and the model is then instruction-tuned on visual question--answer data \cite{liu2023llava}. Variants differ in detail. Flamingo injects visual features into a frozen LLM through gated cross-attention layers \cite{alayrac2022flamingo}; Qwen2-VL and Qwen2.5-VL process images at native resolution, producing a variable number of visual tokens \cite{wang2024qwen2vl,bai2025qwen25vl}; InternVL scales up the vision encoder \cite{chen2023internvl}; and PaliGemma pairs a SigLIP encoder with a small language model designed for fine-tuning \cite{beyer2024paligemma}. Closed commercial VLMs are accessible only through APIs and their architectures are not disclosed.
+
+\subsection{OCR-free document models}
+
+A related line of work reads text from images without a separate OCR stage, mapping images directly to text with a transformer encoder--decoder \cite{li2021trocr,kim2022donut,lee2023pix2struct,blecher2023nougat,xiao2023florence2,wei2024got}; recent systems such as olmOCR are fine-tuned general VLMs \cite{poznanski2025olmocr}. These models transcribe scripts and styles covered by their training data. Here the task is instead to choose one character class from a closed candidate set, so VLMs are used as classifiers through prompting rather than as transcription engines.
+
+\subsection{Zero-shot and in-context prompting}
+
+A VLM can be applied to character recognition without any weight update. In the \emph{zero-shot} condition the prompt contains the query image, an instruction and the list of candidate class labels, and the model is asked to return one label, ideally in a constrained format such as JSON. Formally, the prediction is $\hat{y} = \mathrm{parse}\bigl(\mathrm{VLM}(\mathbf{x}, \mathbf{w}_{\mathrm{in}}(\mathcal{C}))\bigr)$, where $\mathcal{C}$ is the candidate label set.
+
+\emph{In-context learning} (ICL) adds demonstrations to the prompt. In multimodal ICL the prompt interleaves $K$ labelled example images per class, i.e.\ the support set $\mathcal{S}$ of Equation~\eqref{eq:episode}, with their labels, followed by the query image \cite{alayrac2022flamingo}:
+\begin{equation}
+  \hat{y} = \mathrm{parse}\Bigl(\mathrm{VLM}\bigl(\,[\mathbf{x}_1, y_1], \ldots, [\mathbf{x}_{NK}, y_{NK}],\; \mathbf{x}^{q},\; \mathbf{w}_{\mathrm{in}}\bigr)\Bigr).
+  \label{eq:icl}
+\end{equation}
+This gives a VLM exactly the same information as a Siamese network or Prototypical Network receives in an $N$-way $K$-shot episode, which makes a like-for-like comparison possible. The model is expected to infer the label mapping from the demonstrations alone. Benchmarks designed to test this ability, however, find that many VLMs barely improve as demonstrations are added \cite{zong2025vlicl}, while some large closed models continue to improve as the number of demonstrations grows into the hundreds or thousands \cite{jiang2024manyshot}. Classification by VLMs also depends strongly on how often the class appeared in pretraining data \cite{zhang2024whyvlms,parashar2024neglected}. These findings are reviewed critically in Chapter~\ref{ch:litreview}.
+
+\subsection{Retrieval-augmented ranking}
+
+Retrieval-augmented ranking combines an embedding-based retriever with a VLM. In RAR, a CLIP-based memory retrieves the top-$k$ candidate categories for a query, and a multimodal LLM then ranks this short list to give the final prediction \cite{liu2024rar}. The motivation is that VLMs degrade as the number of candidate categories grows, whereas a retriever can reduce the problem to a few plausible options. The hybrid examined in this dissertation follows the same pattern, with the trained Siamese network as retriever. For a query $\mathbf{x}$ and prototypes $\{\mathbf{c}_c\}_{c\in\mathcal{C}}$, the shortlist is
+\begin{equation}
+  \mathcal{C}_k(\mathbf{x}) = \operatorname*{top\text{-}k}_{c\in\mathcal{C}} \; s\bigl(f_\theta(\mathbf{x}), \mathbf{c}_c\bigr),
+  \label{eq:shortlist}
+\end{equation}
+and the VLM is prompted with the query, optionally the support images of the shortlisted classes, and the label set $\mathcal{C}_k(\mathbf{x})$, returning $\hat{y}\in\mathcal{C}_k(\mathbf{x})$. The accuracy of the hybrid is bounded above by the \emph{oracle top-$k$ recall}, the fraction of queries whose true class appears in $\mathcal{C}_k(\mathbf{x})$; the re-ranking step can only help if the VLM chooses correctly within the shortlist more often than the retriever's own top-1 prediction does.
+
+\subsection{Reproducibility with closed APIs}
+
+Using commercial VLMs as experimental subjects raises reproducibility problems that do not arise with locally run models. First, the model behind an API name can change: Chen et al.\ found substantial differences in the behaviour of GPT-3.5 and GPT-4 between snapshots taken a few months apart \cite{chen2023chatgptdrift}. Second, outputs may vary between identical calls even with sampling temperature set to zero: Atil et al.\ observed accuracy differences of up to 15\% across repeated runs under nominally deterministic settings \cite{atil2024nondeterminism}. Third, the training data of closed models are undisclosed, so contamination with test material cannot be ruled out. Standard mitigations, adopted in this work, are to pin dated model snapshots where available, fix and record prompts, repeat each condition several times and report the variation, archive raw responses, randomise the order of candidate labels, and include at least one open-weight model whose results can be reproduced exactly; benchmark studies such as CC-OCR already pin API models to dated versions \cite{yang2024ccocr}.
+
+% ---------------------------------------------------------------------
+\section{Evaluation Metrics and Statistical Testing}
+\label{sec:bg-eval}
+
+\subsection{Classification metrics}
+
+For a test set of $n$ queries with true labels $y_i$ and predictions $\hat{y}_i$, accuracy is $\mathrm{Acc} = \frac{1}{n}\sum_{i=1}^{n}\mathbb{1}[\hat{y}_i = y_i]$. When a model outputs a ranked list of classes $R_i$ (for example ordered by similarity), top-$k$ accuracy counts a query as correct if the true label is among the first $k$ entries:
+\begin{equation}
+  \mathrm{Acc}@k = \frac{1}{n}\sum_{i=1}^{n} \mathbb{1}\bigl[\,y_i \in R_i^{(1:k)}\,\bigr].
+  \label{eq:topk}
+\end{equation}
+Top-$k$ accuracy is relevant both for assistive use, where an epigrapher would inspect a short list of suggestions, and for the hybrid of Section~\ref{sec:bg-vlm}, where it equals the oracle recall of the shortlist.
+
+Character classes are imbalanced, so per-class metrics are also reported. For class $c$, with $\mathrm{TP}_c$, $\mathrm{FP}_c$ and $\mathrm{FN}_c$ the true positives, false positives and false negatives,
+\begin{equation}
+  P_c = \frac{\mathrm{TP}_c}{\mathrm{TP}_c + \mathrm{FP}_c}, \qquad
+  R_c = \frac{\mathrm{TP}_c}{\mathrm{TP}_c + \mathrm{FN}_c}, \qquad
+  F1_c = \frac{2P_cR_c}{P_c + R_c},
+  \label{eq:prf}
+\end{equation}
+and the macro-averaged scores are the unweighted means over all $C$ classes, e.g.\ $\mathrm{F1}_{\mathrm{macro}} = \frac{1}{C}\sum_{c=1}^{C} F1_c$. Macro averaging gives rare characters the same weight as frequent ones, which matters in a long-tailed dataset.
+
+\subsection{Verification metrics: ROC, AUC and EER}
+
+A Siamese network can also be evaluated as a verifier that decides whether two images show the same character by thresholding their similarity at $\tau$. Over a set of genuine (same-class) and impostor (different-class) pairs, the true positive rate $\mathrm{TPR}(\tau)$ is the fraction of genuine pairs accepted and the false positive rate $\mathrm{FPR}(\tau)$ the fraction of impostor pairs accepted. The receiver operating characteristic (ROC) curve plots TPR against FPR as $\tau$ varies, and the area under it (AUC) summarises performance independently of any threshold; it equals the probability that a randomly chosen genuine pair scores higher than a randomly chosen impostor pair \cite{fawcett2006roc}. The equal error rate (EER) is the error rate at the threshold where the false acceptance rate equals the false rejection rate:
+\begin{equation}
+  \mathrm{EER} = \mathrm{FPR}(\tau^{\ast}) = 1 - \mathrm{TPR}(\tau^{\ast}), \qquad
+  \tau^{\ast} = \arg\min_{\tau} \bigl|\mathrm{FPR}(\tau) - \bigl(1-\mathrm{TPR}(\tau)\bigr)\bigr| .
+  \label{eq:eer}
+\end{equation}
+The same quantities describe the trade-off controlled by the rejection threshold in open-set recognition (Equation~\eqref{eq:openset}).
+
+\subsection{Episodic accuracy and confidence intervals}
+
+In few-shot evaluation, accuracy varies considerably from episode to episode depending on which classes and examples are drawn. Results are therefore reported as the mean over $E$ independently sampled episodes with a 95\% confidence interval \cite{chen2019closer}. With $a_e$ the accuracy on episode $e$,
+\begin{equation}
+  \bar{a} = \frac{1}{E}\sum_{e=1}^{E} a_e, \qquad
+  s = \sqrt{\frac{1}{E-1}\sum_{e=1}^{E}(a_e - \bar{a})^2}, \qquad
+  \mathrm{CI}_{95\%} = \bar{a} \pm 1.96\,\frac{s}{\sqrt{E}},
+  \label{eq:ci}
+\end{equation}
+where $1.96$ is the 97.5th percentile of the standard normal distribution, appropriate for large $E$ (Chen et al.\ use $E=600$ \cite{chen2019closer}). Using the same fixed set of episodes, generated from a recorded random seed, for every method makes the comparisons paired and enables the tests below.
+
+\subsection{Paired significance tests}
+
+\paragraph{McNemar's test.} To compare two classifiers $A$ and $B$ on the same queries, let $b$ be the number of queries that $A$ gets right and $B$ wrong, and $c$ the number that $B$ gets right and $A$ wrong. Under the null hypothesis that both have the same error rate, $b$ and $c$ should be similar, and the continuity-corrected statistic
+\begin{equation}
+  \chi^2 = \frac{\bigl(|b - c| - 1\bigr)^2}{b + c}
+  \label{eq:mcnemar}
+\end{equation}
+approximately follows a $\chi^2$ distribution with one degree of freedom. Dietterich recommends this test for comparing two classifiers on a single test set because of its low Type~I error \cite{dietterich1998tests}.
+
+\paragraph{Wilcoxon signed-rank test.} To compare two methods across $M$ paired settings (for example different $N$-way/$K$-shot configurations or eras), let $d_i$ be the difference in score on setting $i$. The absolute differences are ranked (ties receiving average ranks, zeros discarded), and $W^{+}$ and $W^{-}$ are the sums of ranks of positive and negative differences. The test statistic is $T=\min(W^{+},W^{-})$, compared with its distribution under the null hypothesis of no difference. Dem\v{s}ar recommends this non-parametric test over the paired $t$-test for comparing two classifiers across multiple datasets \cite{demsar2006statistical}.
+
+\paragraph{Friedman test with Nemenyi post-hoc.} To compare $k$ methods across $M$ settings, the methods are ranked within each setting (rank 1 for the best) and $\bar{R}_j$ is the average rank of method $j$. The Friedman statistic
+\begin{equation}
+  \chi^2_F = \frac{12M}{k(k+1)}\left[\sum_{j=1}^{k}\bar{R}_j^{\,2} - \frac{k(k+1)^2}{4}\right]
+  \label{eq:friedman}
+\end{equation}
+tests the null hypothesis that all methods perform equally \cite{demsar2006statistical}. If it is rejected, the Nemenyi post-hoc test declares two methods significantly different when their average ranks differ by more than the critical difference
+\begin{equation}
+  \mathrm{CD} = q_{\alpha}\sqrt{\frac{k(k+1)}{6M}},
+  \label{eq:nemenyi}
+\end{equation}
+where $q_\alpha$ is a critical value based on the Studentised range statistic divided by $\sqrt{2}$ \cite{demsar2006statistical}. The results are conventionally displayed as a critical-difference diagram.
+
+\subsection{Inter-annotator agreement}
+
+The reliability of the ground-truth labels limits the accuracy that can meaningfully be claimed for any model. Agreement between two annotators who label the same crops is measured with Cohen's kappa \cite{cohen1960kappa}:
+\begin{equation}
+  \kappa = \frac{p_o - p_e}{1 - p_e}, \qquad p_e = \sum_{c=1}^{C} p_{1,c}\,p_{2,c},
+  \label{eq:kappa}
+\end{equation}
+where $p_o$ is the observed proportion of items on which the annotators agree, $p_e$ the agreement expected by chance, and $p_{1,c}$ and $p_{2,c}$ the proportions of items that annotators~1 and~2 respectively assign to class $c$. A value of $\kappa=1$ indicates perfect agreement and $\kappa=0$ agreement no better than chance.
+
+% ---------------------------------------------------------------------
+\section{Summary}
+\label{sec:bg-summary}
+
+This chapter has set out the foundations on which the rest of the dissertation builds. The Sinhala script developed from Early Brahmi through Late and Transitional Brahmi to medieval and modern Sinhala, a continuous change that the five-era scheme of Heenkenda and Fernando makes tractable for labelling; corpus editions, palaeographic studies and script charts supply the reference forms needed for one-shot recognition from templates. Preprocessing turns photographs and estampages into normalised character crops. Pretrained and fine-tuned CNNs provide closed-set classifiers and encoders, while metric learning, through Siamese encoders trained with contrastive, binary cross-entropy, triplet or ArcFace objectives, reframes recognition as comparison and so extends to classes unseen in training. The $N$-way $K$-shot formulation, Prototypical Networks, template- and attribute-based zero-shot recognition and open-set rejection formalise this setting. Self-supervised ViTs such as DINOv2 and the image--text model CLIP supply frozen general-purpose embeddings, and VLMs can be prompted zero-shot, given support images in context, or used to re-rank a metric model's shortlist, subject to the reproducibility constraints of closed APIs. Finally, the metrics and tests used to compare these approaches were defined. Chapter~\ref{ch:litreview} now reviews critically how these techniques have been applied to historical and low-resource scripts, and identifies the gap that this dissertation addresses.

@@ -1,0 +1,777 @@
+TEMPLATE MATCHING WITH SIAMESE
+NEURAL NETWORKS FOR ROBUST
+RECOGNITION OF ANCIENT SINHALA
+INSCRIPTION CHARACTERS
+Thilakarathna B.R.M
+248284B
+MSc in Computer Science
+Department of Computer Science and Engineering
+Faculty of Engineering
+University of Moratuwa
+Sri Lanka
+01 2025
+
+=====PAGE=====
+TEMPLATE MATCHING WITH SIAMESE
+NEURAL NETWORKS FOR ROBUST
+RECOGNITION OF ANCIENT SINHALA
+INSCRIPTION CHARACTERS
+Thilakarathna B.R.M
+248284B
+Dissertation submitted in partial fulfillment of the requirements for the
+degree
+MSc in Computer Science
+Department of Computer Science and Engineering
+Faculty of Engineering
+University of Moratuwa
+Sri Lanka
+01 2025
+
+=====PAGE=====
+DECLARATION
+I declare that this is my own work and this Dissertation does not incorporate without
+acknowledgement any material previously submitted for a Degree or Diploma in any
+other University or Institute of higher learning and to the best of my knowledge and
+belief it does not contain any material previously published or written by another per-
+son except where the acknowledgement is made in the text. I retain the right to use
+this content in whole or part in future works (such as articles or books).
+Signature: Date:
+The supervisor should certify the Dissertation with the following declaration.
+The above candidate has carried out research for the MSc in Computer Science Disser-
+tation under my supervision. I confirm that the declaration made above by the student
+is true and correct.
+Name of Supervisor: Dr.Thanuja D. Ambegoda
+Signature of the Supervisor: Date:
+i
+
+=====PAGE=====
+ACKNOWLEDGEMENT
+I sincerely thank my supervisor, Dr. Thanuja D. Ambegoda, for their invaluable guid-
+ance, feedback, and encouragement, which helped refine this research and shape its
+direction. I am also grateful to the University of Moratuwa for providing the resources
+and support that made this study possible.
+ii
+
+=====PAGE=====
+ABSTRACT
+Ancient Sinhala inscriptions serve as invaluable artifacts, providing profound insights
+into Sri Lanka’s rich cultural, historical, and linguistic heritage. However, deciphering
+these inscriptions is a complex challenge due to variations in character forms, envi-
+ronmental degradation, and the scarcity of quality datasets. Existing Optical Character
+Recognition (OCR) systems, designed for modern scripts, struggle with these obsta-
+cles, necessitating an advanced, automated solution. This research focuses on leverag-
+ing Siamese Neural Networks (SNNs) to address these challenges and enable robust
+recognition of ancient Sinhala inscription characters.
+The study involves the creation of a comprehensive dataset, encompassing a di-
+verse range of writing styles, noise levels, and degradation conditions. Preprocess-
+ing techniques, including segmentation, resizing, and noise removal, standardize the
+dataset for efficient character recognition. A Siamese Neural Network-based model
+is developed to perform template matching, effectively identifying character similar-
+ities despite variations and noise. Performance evaluation metrics such as accuracy,
+precision, recall, and F1-score are employed to assess the system’s robustness and
+generalizability.
+By bridging the technological gap in the recognition of ancient Sinhala inscrip-
+tions, this research aims to significantly enhance the accessibility and understanding
+of Sri Lanka’s cultural heritage. The results of this study not only contribute to the
+preservation of historical records but also provide a scalable framework for applying
+SNNs to other ancient scripts worldwide.
+Keywords: Sinhala inscriptions, OCR, Siamese Neural Networks
+iii
+
+=====PAGE=====
+TABLE OF CONTENTS
+Declaration of the Candidate & Supervisor i
+Acknowledgement ii
+Abstract iii
+Table of Contents iv
+1 Introduction 1
+1.1 Challenges in Interpretation of Sinhala Inscriptions 1
+1.1.1 Limitations of Existing Technology 1
+1.1.2 Need for an Automated Solution 2
+2 Research Problem 3
+2.1 Introduction to Ancient Sinhala Inscriptions 3
+2.1.1 Historical and Cultural Importance 3
+2.2 Challenges in Deciphering Ancient Inscriptions 3
+2.2.1 Variations in Character Forms 3
+2.2.2 Degradation and Damage 4
+2.2.3 Scarcity of Quality Data 4
+2.2.4 Other Challenges 4
+2.3 Limitations of Existing OCR Systems and the Need for an Advanced
+Solution 5
+2.3.1 Dependency on Clean Data 5
+2.3.2 Language and Contextual Challenges 5
+2.4 The Need for an Advanced Solution 5
+2.5 Potential of Siamese Neural Networks (SNNs) 6
+2.5.1 Overview of SNNs 6
+2.5.2 Advantages of SNNs for Ancient Inscriptions 6
+2.6 Addressing the Research Gap 7
+2.6.1 Unexplored Application of SNNs 7
+2.6.2 Proposed Solution 7
+iv
+
+=====PAGE=====
+3 Research Objectives 8
+3.1 Dataset Creation 8
+3.1.1 Image Collection 8
+3.1.2 Preprocessing 8
+3.2 Feature Extraction 8
+3.3 Model Development and Comparison 8
+3.3.1 Model Training 8
+3.3.2 Model Comparison 8
+3.4 Cross-Dataset Model Testing 9
+3.5 Performance Evaluation 9
+3.5.1 Metric-based Evaluation 9
+3.5.2 Visualization 9
+3.6 Dataset Contribution 9
+4 Literature Review 10
+4.1 Dataset Creation Processes 10
+4.1.1 Data Collection 10
+4.1.2 Data Pre-processing 10
+4.1.3 Data Organization 11
+4.2 Challenges in Dataset Creation 11
+4.2.1 Limited Data Availability 11
+4.2.2 Quality of Source Materials 11
+4.2.3 Character Variations 12
+4.2.4 Segmentation Problems 12
+4.2.5 Lack of Public Data 12
+4.3 Strategies to Address Dataset Challenges 12
+4.4 Character Recognition Techniques 13
+4.4.1 Template Matching 13
+4.4.2 Optical Character Recognition (OCR) 14
+4.4.3 Artificial Neural Networks (ANNs) 14
+4.4.4 Siamese Neural Networks (SNNs) 14
+4.4.5 Combination of Techniques 15
+v
+
+=====PAGE=====
+4.5 Siamese Neural Networks (SNNs) 15
+4.5.1 Core Concept 15
+4.5.2 Applications in Handwritten Character Recognition (HCR) and
+Image Matching 15
+4.5.3 Architectural Variations 16
+4.5.4 HybridCNN as a Feature Extractor 16
+4.5.5 Training and Evaluation 16
+4.5.6 Performance and Key Findings 17
+5 Research Method 18
+5.1 Stage 1: Pre-research Preparation 18
+5.1.1 Dataset Creation 18
+5.1.2 Feature Extraction 19
+5.2 Stage 2: Conducting the Research 19
+5.2.1 Model Development 19
+5.2.2 Performance Evaluation 19
+References 20
+vi
+
+=====PAGE=====
+CHAPTER 1
+INTRODUCTION
+Sinhala inscriptions are important historical records that give valuable information
+about the culture, politics, and religion of ancient Sri Lanka [1–3]. These inscriptions,
+often found on rocks, stone tablets, or cave walls, tell the story of the island’s history.
+By studying them, researchers can learn about the social systems, events, and ideas
+that shaped ancient Sri Lankan society [1–3]. Inscriptions also provide details about
+early human settlements, the rule of Sinhala kings, and the development of the Sinhala
+language [1, 2]. They are especially helpful for locating ancient settlements and
+kingdoms, which helps us understand the historical geography of Sri Lanka [2, 3].
+1.1 Challenges in Interpretation of Sinhala Inscriptions
+Ancient Sinhala inscriptions are important historical records, but understanding them
+is very challenging. Traditional manual interpretation by experts takes a lot of time, is
+inconsistent, and uses many resources [1–3]. It can take months to figure out even one
+character. The main problems include:
+• Changes in Characters: Sinhala characters have changed over the years, lead-
+ing to many shapes and styles that are hard to identify [2, 4].
+• Damage: Inscriptions are often damaged by weather, erosion, and human activ-
+ity, making it hard to see the original characters [1, 2].
+• Different Writing Styles: Scribes had their own styles, and regional and time-
+based differences make recognition harder [2].
+• Not Enough Experts: There are not many experts who can read and interpret
+these inscriptions manually [1, 2].
+• Segmentation Problems: Sinhala characters have curved shapes and sometimes
+combine letters, which makes separating them difficult [2].
+1.1.1 Limitations of Existing Technology
+Modern Optical Character Recognition (OCR) systems work well for printed and hand-
+written scripts, but they struggle with ancient Sinhala inscriptions due to several chal-
+lenges. These problems show the need for specialised solutions [1–3].
+• Not Enough Datasets: There are very few good-quality datasets made for an-
+cient Sinhala characters [1, 2]. OCR systems need a lot of data to work well, but
+the lack of suitable examples limits their accuracy.
+1
+
+=====PAGE=====
+• Different Character Forms: Ancient Sinhala characters vary a lot in shape,
+size, and style depending on the time period, region, and scribe [2]. Current
+OCR systems cannot handle these differences well, leading to poor recognition.
+• Damaged Inscriptions: Many inscriptions are damaged by weather and other
+factors, creating noisy or incomplete images [1, 2]. OCR systems designed for
+clean characters do not work well with these kinds of images.
+• No Specialised OCR Systems: There are no OCR systems made specifically
+for ancient Sinhala scripts [1]. Most OCR tools are for modern scripts, so re-
+searchers have to rely on slow and inconsistent manual methods.
+These challenges highlight the need for advanced solutions that can handle the
+unique problems of ancient Sinhala inscriptions. Developing better tools will help
+preserve and study Sri Lanka’s historical heritage [3].
+1.1.2 Need for an Automated Solution
+The lack of automated tools for understanding ancient Sinhala inscriptions shows the
+need for a special Optical Character Recognition (OCR) system made for this purpose
+[1–3]. Such a system is important for the following reasons:
+• Saving Time and Effort: Manual methods for reading inscriptions take a lot
+of time and effort. An automated OCR system can make the process faster and
+easier [1, 3].
+• Better Accuracy and Consistency: Manual interpretation can have mistakes
+and inconsistencies. An OCR system can give more accurate and consistent
+results [1, 3, 5].
+• Making Inscriptions Accessible: An automated system can allow more people,
+including researchers and the public, to access and learn from Sri Lanka’s cul-
+tural heritage [1, 3–5]. This wider access can help with preservation and more
+research.
+• Preserving Cultural Heritage: An OCR system can protect inscriptions from
+damage caused by handling and repeated manual study [1, 3–5].
+• Helping Researchers: Historians and archaeologists can use the system to bet-
+ter understand and study these historical records [1, 3, 5].
+This research will help preserve Sri Lanka’s cultural heritage. The OCR system
+will give researchers a useful tool, reducing the need for manual interpretation and
+making it easier to study historical artifacts. This is key for continuing to learn about
+Sri Lanka’s history.
+2
+
+=====PAGE=====
+CHAPTER 2
+RESEARCH PROBLEM
+2.1 Introduction to Ancient Sinhala Inscriptions
+Ancient Sinhala inscriptions are considered invaluable historical artefacts that of-
+fer significant insights into Sri Lanka’s past [1, 2]. These inscriptions, typically en-
+graved on stone or metal, serve as primary sources for understanding various aspects
+of ancient Sri Lankan society [1, 2].
+2.1.1 Historical and Cultural Importance
+• Inscriptions document the history, culture, and societal structures of ancient
+Sri Lanka, providing a direct link to the past [1].
+• They are essential for comprehending significant historical events , adminis-
+trative systems, and religious practices of the time [1, 2].
+• Inscriptions also provide information on the evolution of the Sinhala language
+over the centuries, illustrating the development of each letter and structure [1].
+• They offer details about early human settlements, Sinhala kings, and the in-
+fluence of Mahayana Buddhism on the language [1, 2].
+2.2 Challenges in Deciphering Ancient Inscriptions
+Despite their significance, interpreting ancient Sinhala inscriptions presents numerous
+challenges that hinder their comprehensive study [1–3].
+2.2.1 Variations in Character Forms
+Sinhala characters have evolved significantly over time, leading to considerable vari-
+ation in inscriptions.
+• Evolutionary Differences: Changes in character shapes across different periods
+can be observed, making it difficult to standardize character recognition [1, 3].
+• Scribe-Specific Variations: Individual scribes often introduced unique stylis-
+tic elements, leading to diverse representations of the same character, further
+complicating the recognition process [1, 2].
+These variations complicate the recognition and classification of characters, even for
+trained experts.
+3
+
+=====PAGE=====
+2.2.2 Degradation and Damage
+Environmental exposure and human activities have caused substantial degradation of
+inscriptions.
+• Erosion: Weathering processes such as rain and wind can blur or erase charac-
+ters over time, making them illegible [1, 2].
+• Physical Damage: Cracks, chips, or broken sections in the stone can disrupt the
+continuity of inscriptions, making it difficult to decipher the full text [1, 2].
+• Biological Factors: The growth of moss, lichen, or other organic material can
+obscure the text, necessitating specialized cleaning methods before reading [1].
+These issues necessitate sophisticated techniques to reconstruct and interpret the dam-
+aged text.
+2.2.3 Scarcity of Quality Data
+Modern OCR systems rely on large, high-quality datasets, which are lacking for an-
+cient Sinhala inscriptions.
+• Data Scarcity: Datasets are scarce and often incomplete, making it challenging
+to train reliable OCR models [1–3].
+• Noisy Data: Available data is often noisy due to image artifacts, uneven light-
+ing conditions during photography, and poor preservation, which degrades OCR
+performance [1, 2].
+• Limited Digitization: Limited digitization efforts result in inadequate resources
+for training advanced models and the lack of a comprehensive database [1].
+This scarcity significantly hampers the development of automated recognition systems.
+2.2.4 Other Challenges
+• Lack of Specialized Knowledge : There is a shortage of scholars with the ex-
+pertise to read and interpret ancient Sinhala scripts [1, 2].
+• Manual Interpretation Inefficiencies: Manual interpretation of the inscriptions
+is time-consuming and inconsistent [1, 2].
+• Conjoint Consonants: Inscriptions from the 9th to 13th centuries often include
+conjoint consonants, making character segmentation and recognition difficult
+[1, 2].
+• Variations in Meaning: The meaning of words can change over time and across
+different regions, adding to the difficulty of accurate translation [1, 2].
+4
+
+=====PAGE=====
+2.3 Limitations of Existing OCR Systems and the Need for an Ad-
+vanced Solution
+2.3.1 Dependency on Clean Data
+Conventional Optical Character Recognition (OCR) technologies, including Artificial
+Neural Networks (ANNs) and Convolutional Neural Networks (CNNs), are primar-
+ily optimised for structured and clean datasets [1, 3]. These systems often struggle to
+handle the inherent noise and irregularities found in ancient inscriptions.
+• The performance of OCR systems is highly dependent on the quality of the input
+images [1, 3].
+• Issues such as blurring, low contrast, and background noise can significantly
+reduce the accuracy of character recognition [1, 3].
+• Traditional OCR methods are not designed to cope with the degradation and
+variations present in historical documents [2, 3].
+2.3.2 Language and Contextual Challenges
+Existing OCR systems often lack the contextual understanding necessary to accurately
+decipher ancient scripts [1, 3].
+• OCR systems may not be able to differentiate between similar characters due to
+a lack of understanding of linguistic context [1, 2].
+• Similar challenges have been noted in studies of other ancient languages such
+as Tamil, Kannada, and Chinese, demonstrating the limitations of current ap-
+proaches in historical contexts [2, 3].
+• The evolution of character shapes over time also presents difficulties for systems
+trained on modern scripts [1].
+2.4 The Need for an Advanced Solution
+Addressing the challenges in interpreting ancient Sinhala inscriptions requires an in-
+novative and specialised approach [1, 3]. The ideal solution must:
+• Handle Character Variations: Account for the diverse and evolving forms of
+Sinhala characters across different periods and scribes [1–3].
+• Adapt to Data Challenges: Work effectively with noisy, degraded, and incom-
+plete datasets, overcoming limitations of current OCR models [1–3].
+5
+
+=====PAGE=====
+• Automate Recognition: Reduce reliance on manual effort while ensuring high
+levels of accuracy and consistency in character identification and interpretation
+[1, 2].
+• Incorporate Contextual Understanding : Develop algorithms capable of un-
+derstanding linguistic and historical context to improve character recognition
+and translation accuracy [1, 3].
+• Provide User-Friendly Tools : Create easily accessible tools for both expert
+researchers and the general public [1].
+2.5 Potential of Siamese Neural Networks (SNNs)
+2.5.1 Overview of SNNs
+Siamese Neural Networks (SNNs) are a class of neural networks designed to compare
+two inputs and determine their similarity [4, 5, 7]. This makes them highly suitable for
+template matching tasks, such as character recognition in noisy or degraded datasets
+[5]. SNNs consist of two identical Convolutional Neural Networks (CNNs) that share
+the same architecture and parameters [4]. They are trained to learn a distance function,
+mapping input data to a feature space, and determining whether input samples belong
+to the same class [4, 7].
+2.5.2 Advantages of SNNs for Ancient Inscriptions
+1. Robust Template Matching: SNNs excel in recognising characters even when
+they are partially damaged or distorted [5]. This is because SNNs learn to map
+similar images close to each other in the feature space, and dissimilar images
+far apart [7]. This makes them robust to variations, making them suitable for
+ancient inscriptions where characters might be degraded or damaged [4].
+2. Reduced Dataset Requirements: Unlike conventional models that require ex-
+haustive datasets, SNNs can generalise effectively from a subset of training data
+[4]. The Siamese architecture can generate a large number of training sample
+pairs from only a few input characters [4]. This is particularly useful when deal-
+ing with ancient inscriptions, as there may be a limited amount of data available
+for certain characters [2].
+3. Language Independence: SNNs are adaptable across languages, allowing for
+cross-domain applications with minimal retraining [4, 7]. SNNs have been
+successfully applied to various scripts, including Tamil, Chinese, and others
+[4, 5, 7]. A pre-trained AlexNet can be used as a feature extractor in the Siamese
+architecture which enables fast and efficient training [4].
+6
+
+=====PAGE=====
+Additional Considerations:
+• Contrastive Loss: SNNs are often trained using a contrastive loss function
+which minimises the distance between similar samples and maximises the dis-
+tance between dissimilar samples in the feature space [4]. This helps in achiev-
+ing better mapping of features for recognition tasks [4].
+• Transfer learning: The use of pre-trained models, like AlexNet, in SNNs, fa-
+cilitates efficient training and reduces the complexity of the process [4]. Fine-
+tuning these pre-trained models is typically faster than training from scratch [4].
+• Preprocessing: Preprocessing steps such as resizing, noise removal and bina-
+rization are crucial for SNNs to reduce variations in writing styles and to extract
+the optimal features from the input images [4].
+2.6 Addressing the Research Gap
+2.6.1 Unexplored Application of SNNs
+Despite their potential, SNNs have not been applied to the recognition of ancient Sin-
+hala inscriptions. This represents a significant gap in the field of epigraphy and com-
+puter vision.
+2.6.2 Proposed Solution
+Developing an SNN-based system tailored for ancient Sinhala inscriptions offers the
+following benefits:
+1. Improved Efficiency: Streamlined recognition processes to reduce time and
+manual effort.
+2. Enhanced Accuracy: Robust handling of degraded and noisy inscriptions.
+3. Scalability: Applicability to other ancient scripts and languages, broadening its
+impact.
+The study of ancient Sinhala inscriptions is pivotal for preserving Sri Lanka’s cul-
+tural heritage. The challenges posed by character variations, data scarcity, and degra-
+dation necessitate an advanced, automated solution. Siamese Neural Networks provide
+a promising avenue to address these issues, offering a scalable, accurate, and efficient
+approach to deciphering inscriptions. This research aims to bridge the existing gap by
+leveraging SNNs, revolutionizing the study of ancient Sinhala inscriptions and ensur-
+ing their legacy endures for future generations.
+7
+
+=====PAGE=====
+CHAPTER 3
+RESEARCH OBJECTIVES
+3.1 Dataset Creation
+3.1.1 Image Collection
+Assemble a comprehensive dataset of ancient Sinhala inscription characters by col-
+lecting images from reputable publications, including the Inscriptions of Ceylon and
+Epigraphia Zeylanica series.
+3.1.2 Preprocessing
+3.1.2.1 Segmentation, Cropping, and Resizing
+Perform image preprocessing steps, including segmentation, cropping, and resizing, to
+create a high-quality and standardized dataset suitable for character recognition tasks.
+3.1.2.2 Labeling
+Label and group the images to create the dataset. Automate the labeling process where
+possible, using pre-trained Siamese Neural Networks (SNNs) to expedite the process,
+and validate the labels for accuracy.
+3.2 Feature Extraction
+Explore and implement effective feature extraction techniques, such as convolutional
+neural networks (CNNs), to capture the unique characteristics of Sinhala inscription
+characters and enhance recognition accuracy.
+3.3 Model Development and Comparison
+3.3.1 Model Training
+Develop and train multiple machine learning models, including CNNs and Siamese
+Neural Networks (SNNs), using the prepared dataset.
+3.3.2 Model Comparison
+Compare the performance of SNN-based recognition methods with other algorithms,
+evaluating their suitability for robust character recognition.
+8
+
+=====PAGE=====
+3.4 Cross-Dataset Model Testing
+Test the generalizability of the developed SNN model by training on an alternative
+dataset (e.g., Chars74K) and evaluate its performance on ancient Sinhala characters.
+3.5 Performance Evaluation
+3.5.1 Metric-based Evaluation
+Assess the effectiveness of the developed models using metrics such as accuracy, pre-
+cision, recall, and F1-score.
+3.5.2 Visualization
+Analyze and visualize performance differences between models to identify the most
+effective approach for recognizing ancient Sinhala characters.
+3.6 Dataset Contribution
+Publish the curated dataset of ancient Sinhala characters to facilitate future research
+and development in the domain of ancient inscription recognition.
+9
+
+=====PAGE=====
+CHAPTER 4
+LITERATURE REVIEW
+The development of effective character recognition systems, especially for historical
+scripts, hinges on the creation of robust datasets and the application of advanced recog-
+nition techniques. This chapter integrates insights into dataset creation processes and
+character recognition methodologies, relevant for a comprehensive literature review.
+4.1 Dataset Creation Processes
+4.1.1 Data Collection
+Collecting data is a crucial step in dataset creation. Based on the literature, the follow-
+ing methods have been commonly employed for this purpose:
+• Utilizing scanned photographs of inscriptions or estampages: These are widely
+available and easily accessible resources. Scanned images can often be found in
+archaeological scholarly books, making them a valuable starting point [1].
+• Leveraging scanned datasets : For instance, researchers working on a South
+Indian language, Telugu, utilized datasets containing scanned images at a reso-
+lution of approximately 300 dpi [6].
+• Digitizing estampages : Estampages were sourced from the archaeology de-
+partment in Sri Lanka and manually digitized into bitmap and JPEG formats for
+further use [2].
+• Accessing freely available datasets : For non-Sinhala training, several pub-
+licly available datasets can be utilized. Examples include Chars74K, CASIA-
+HWDB1.0, and CASIA-HWDB1.1 datasets [4, 5].
+4.1.2 Data Pre-processing
+• Digitization: Source images are digitized using scanners, typically at resolu-
+tions of 300 DPI, and stored in formats such as JPEG or bitmap. [2]
+• Image Enhancement: Steps like noise removal, binarization, segmentation, and
+thinning are employed to improve image clarity and isolate characters,
+– Otsu method is used for thresholding process, Converting grayscale images
+to binary images, separating the foreground from the background. [1, 2],
+– Noise removal using a Gaussian filter followed by unsharp masking[4].
+10
+
+=====PAGE=====
+• Normalization: Images are resized and normalized for uniform size, center
+alignment, and thickness consistency.[5]
+• Artificial Variations: Augmenting datasets with synthetically modified images
+increases diversity and supports model generalization.[4]
+4.1.3 Data Organization
+• Character Isolation: Individual characters are extracted and categorized for
+training and testing datasets.
+• Dataset Splitting: The paper describes how the cropped character dataset was
+split into training and test sets with 90
+• Pair Creation: Siamese network which requires creating pairs of training sam-
+ples by selecting positive pairs using same characters and negative pairs using
+different characters [5]
+4.2 Challenges in Dataset Creation
+4.2.1 Limited Data Availability
+• Inaccessibility: Many inscriptions are located in remote regions, making data
+collection logistically challenging.
+• Regulations: Access is often restricted by governmental or archaeological pro-
+tections.
+• Small Sample Sizes: Sufficient samples for each character are difficult to gather,
+especially when accounting for variations over time.
+This requires researchers to consult scholarly books and other sources, and also makes
+direct capture of images challenging [1, 2]
+4.2.2 Quality of Source Materials
+Historical documents and inscriptions often suffer from degradation, which causes
+problems for accurate character recognition. Factors like war, weather, or age might
+damage the inscriptions, making it difficult to capture clear images [1, 5]. This chal-
+lenge can be due to
+• Damage and Incomplete Characters: Natural degradation often renders char-
+acters incomplete or illegible.
+• Estampage Issues: Variability in estampage quality affects data consistency.
+11
+
+=====PAGE=====
+• Image Capture Quality: Scanner and lighting conditions during digitization
+play a crucial role in the dataset’s usability.
+4.2.3 Character Variations
+The complex and curved structures of ancient characters, along with variations in
+their shapes and forms, contribute to segmentation problems. This includes varia-
+tions in handwriting styles and the presence of compound characters in south Indian
+languages[1, 5, 6]
+• Diverse Shapes: Ancient scripts often display significant stylistic variability.
+Sinhala characters, for example, can have multiple distinct forms.
+• Complex Structures: Many scripts feature intricate curves and conjoined ele-
+ments, complicating segmentation.
+4.2.4 Segmentation Problems
+Segmenting individual characters from inscriptions, particularly ancient ones, can be
+difficult due to overlapping characters, variations in shapes, and complex curves. [1, 5]
+• Over-Segmentation: Misinterpretation of character fragments can lead to incor-
+rect segmentation.where a single character is incorrectly recognized as multiple
+characters.
+• Inconsistent Results: Variations in character styles and conjoined forms hinder
+uniform processing.
+4.2.5 Lack of Public Data
+• Limited Access: Research often requires proprietary datasets or physical site
+visits.[1, 3]
+• Copyright Restrictions: Legal barriers can limit access to inscriptions, estam-
+pages, or digitized resources. Gaining access to inscriptions to capture images
+is difficult due to government restrictions and protection rules, and requires au-
+thorization from the relevant authorities. This limits the ability of researchers to
+collect data.[1, 3]
+4.3 Strategies to Address Dataset Challenges
+• Expert Consultation: Archaeology experts are vital to these projects, provid-
+ing knowledge about inscription reading methods, estampage creation, site de-
+tails, character evolution, and field challenges [1]. Their insights are key to
+12
+
+=====PAGE=====
+project success and understanding character variations. The experts’ percep-
+tions, knowledge, and opinions are essential to the success of such projects [1].
+• Fieldwork: Direct observation through field visits is essential for understand-
+ing research problems [1]. On-site visits, for instance, to Polonnaruwa, help
+in gathering original photos and identifying the challenges of selecting suitable
+inscriptions [1].
+• Source Selection: High-quality source material is crucial for good Optical Char-
+acter Recognition (OCR) results [3]. Partially erased or incomplete original
+sources should be avoided [2]. High scanning resolutions, like 300 dpi, are
+recommended for capturing detailed image information [2, 3].
+• Use of Estampages: Estampages, inked impressions of inscriptions, are often
+preferred as a primary data source [1–3]. Digitalised photos of these are more
+convenient and accurate for image processing [1].
+• Data Augmentation: Techniques to expand training data by generating syn-
+thetic samples or editing existing ones are important [4]. Self-supervised learn-
+ing can convert character images into vector stroke data to generate augmented
+samples [4].
+• Transfer Learning: This approach uses pre-trained models to reduce the need
+for extensive data collection and processing [4]. For example, pre-trained mod-
+els like AlexNet can serve as feature extractors in Siamese networks [4].
+• Use of Traced Images: Archaeological books sometimes contain traced images
+of inscriptions [2]. These can provide a clearer, less degraded version of the
+script, useful for character recognition.
+4.4 Character Recognition Techniques
+4.4.1 Template Matching
+• This method involves comparing the pixel values of an input character image
+with predefined templates [2, 3].
+• Deformable and parameterized templates can handle variations in character
+shapes, curves, and lines, making this method more robust than basic template
+matching [2].
+• However, standard template matching may not be suitable for complex or highly
+variable characters [3].
+13
+
+=====PAGE=====
+4.4.2 Optical Character Recognition (OCR)
+• OCR systems are fundamental for reading and translating characters from scanned
+images [1–3].
+• OCR typically involves several key steps:
+– Preprocessing: This stage is crucial for enhancing the quality of the input
+image by reducing noise, blurring, and applying threshold techniques [1,
+3, 6].
+– Feature Extraction: This phase involves identifying and extracting rele-
+vant features of the characters [1–3].
+– Character Recognition: The extracted features are compared to a learned
+set of characters, classifying them and translating them into a digital format
+[1–3].
+4.4.3 Artificial Neural Networks (ANNs)
+• ANNs are computational models inspired by the structure of the human brain
+[2, 3].
+• They are used for feature extraction and classification in character recognition
+systems [2, 3].
+• However, studies have shown that Convolutional Neural Networks (CNNs)
+often outperform ANNs in terms of accuracy and efficiency in character recog-
+nition tasks [2, 3].
+4.4.4 Siamese Neural Networks (SNNs)
+• SNNs employ two identical neural networks to learn a distance metric that de-
+termines the similarity between inputs [4, 5].
+• They are particularly effective in few-shot learning scenarios , where limited
+training data is available [4, 5].
+• SNNs are useful for tasks such as handwritten character recognition due to
+the substantial variability in writing styles [4].
+• SNNs can be combined with transfer learning to leverage pre-trained models and
+improve overall performance [4].
+14
+
+=====PAGE=====
+4.4.5 Combination of Techniques
+• Integrating traditional methods like template matching with advanced neural net-
+work architectures, such as SNNs and CNNs, shows significant promise for char-
+acter recognition [2, 4].
+• The combination of these techniques with robust dataset creation and prepro-
+cessing strategies enhances both accuracy and applicability in recognising an-
+cient scripts [1–3].
+4.5 Siamese Neural Networks (SNNs)
+Siamese Neural Networks (SNNs) have become a prominent technique for character
+recognition and image matching, particularly in situations with limited training data
+or substantial variability in inputs [4, 5, 7]. Unlike traditional classification networks,
+which predict a class label, SNNs learn a distance metric between inputs, determining
+their similarity [4, 7].
+4.5.1 Core Concept
+• SNNs consist of two or more identical subnetworks that share the same archi-
+tecture and parameters [4, 7].
+• These subnetworks process the input data, and a distance function is used to
+measure the similarity of the resulting feature vectors [4, 7].
+• The network is trained to minimize the distance between similar inputs and max-
+imize the distance between dissimilar inputs [4, 7].
+4.5.2 Applications in Handwritten Character Recognition (HCR) and Image
+Matching
+• In HCR, SNNs effectively handle variations in individual writing styles, making
+them suitable for tasks involving historical documents and inscriptions [4].
+• For image matching, SNNs create feature vectors for images to determine whether
+they depict the same scene or object [7].
+• This approach is critical for applications like landmark recognition, object match-
+ing, and facial recognition [7].
+15
+
+=====PAGE=====
+4.5.3 Architectural Variations
+• Traditional Siamese CNNs: These consist of two CNNs trained from scratch
+with randomly initialized weights, often using binary cross-entropy loss [4].
+• Siamese Networks with Transfer Learning:A more recent approach uses pre-
+trained models like AlexNet or HybridCNN as feature extractors, reducing train-
+ing time and improving performance [4, 7].
+• Contrastive Loss Function: This function trains the network to minimize the
+Euclidean distance between feature vectors of similar pairs and maximize it for
+dissimilar pairs by at least a margin 𝑚 [7].
+– Positive pairs are penalized by the squared Euclidean distance between
+their feature vectors [7].
+– Negative pairs are penalized if the squared difference between the margin
+𝑚 and the Euclidean distance is less than zero [7].
+4.5.4 HybridCNN as a Feature Extractor
+• HybridCNN, a pre-trained CNN based on AlexNet, is trained on a combination
+of ImageNet and Places databases [7].
+• This provides a robust initial feature representation, refined by the Siamese net-
+work for specific tasks [7].
+• The fully connected layer (fc7) of HybridCNN extracts a 4,096-dimensional fea-
+ture vector [7].
+4.5.5 Training and Evaluation
+• The network is trained using datasets of image pairs labeled as matching (posi-
+tive) or non-matching (negative) [7].
+• Generalization is tested on datasets containing images from unseen landmarks
+or classes [7].
+• Performance is evaluated using Receiver Operating Characteristic (ROC) curves,
+area under the ROC curve (AUC), and precision-recall (PR) characteristics [7].
+• Image pairs are ordered based on the Euclidean distance between their feature
+vectors [7].
+16
+
+=====PAGE=====
+4.5.6 Performance and Key Findings
+• SNNs combined with HybridCNN outperformed traditional AlexNet and Hy-
+bridNet architectures for image matching tasks [7].
+• The network generalizes effectively to new data, even for unseen landmarks or
+characters [7].
+• Challenges include handling imperfect ground truth labels, which can hinder the
+network’s learning and generalization ability [7].
+• Key advantages include robust feature extraction and effective generalization to
+new data [7].
+17
+
+=====PAGE=====
+CHAPTER 5
+RESEARCH METHOD
+The research is conducted in two main stages: Pre-research Preparation and Con-
+ducting the Research.
+5.1 Stage 1: Pre-research Preparation
+5.1.1 Dataset Creation
+A dataset of ancient Sinhala characters will be created, covering a wide range of writ-
+ing styles, levels of damage, and noise conditions.
+5.1.1.1 Image Collection
+The dataset will be created using images of inscriptions collected from books and
+publications, such as:
+• Inscriptions of Ceylon series by Senarath Paranavithana
+• Epigraphia Zeylanica series by various authors
+5.1.1.2 Segmentation
+Segmentation is the process of dividing an image into regions. In this step, characters
+will be separated from the whole image to be cropped.
+5.1.1.3 Cropping and Resizing
+• The separated characters will be cropped into individual image files and resized
+to a standard size.
+• Algorithms like convex hulls can be used to crop the images effectively.
+5.1.1.4 Labeling the Images
+• The cropped images will be labeled and grouped to create the dataset. This is
+expected to take the most time in this process.
+• Automated labeling can speed up the process. A pre-trained SNN from another
+dataset can be used to label the images automatically. The labels will be verified
+later to ensure accuracy.
+Once completed, the dataset will be published for use in future studies.
+18
+
+=====PAGE=====
+5.1.2 Feature Extraction
+Feature extraction techniques will be explored and used to identify unique characteris-
+tics of Sinhala characters. This will help improve recognition accuracy.
+5.2 Stage 2: Conducting the Research
+5.2.1 Model Development
+The research will compare the Siamese Neural Network (SNN) algorithm with other
+methods. The models will be trained using the created dataset.
+The following models will be created and tested:
+• Convolutional Neural Networks (CNNs): A CNN model will classify charac-
+ters into specific types (e.g., recognizing the “SA” character type from the 5th
+century).
+• Siamese Neural Networks (SNNs): A SNN will compare a given template with
+an input image and provide a similarity score between the two characters.
+• Siamese Neural Networks with Another Dataset: This model will use a dif-
+ferent dataset (e.g., Chars74K) for training. It will generate similarity scores for
+comparing characters.
+5.2.2 Performance Evaluation
+The models will be tested and evaluated using metrics such as:
+• Accuracy
+• Precision
+• Recall
+• F1-score
+Graphs and charts will be used to show the performance differences between the meth-
+ods.
+19
+
+=====PAGE=====
+REFERENCES
+[1] D.A.S. Ruwanmini, K.V . Liyanage, K.G.N.D. Karunarathne, G.K.A. Dias, and
+S.T. Nandasara, “AN ARCHITECTURE FOR AN INSCRIPTION RECOGNI-
+TION SYSTEM FOR SINHALA EPIGRAPHY ,” International Journal of Re-
+search - Granthaalayah, 4(12), 48-64, 2016.
+[2] Shashika Ruwanmini, Kapila Dias, Clera Niluckshini, Terrance Nandasara, “Sin-
+hala Inscription Character Recognition Model Using Deep Learning Technolo-
+gies,” International Journal on Advances in ICT for Emerging Regions, March
+2023.
+[3] K.G.N.D. Karunarathne, K.V . Liyanage, D.A.S. Ruwanmini, G.K.A. Dias, S.T.
+Nandasara, “Recognizing ancient Sinhala Inscription Characters using Neural
+Network Technologies,” International Journal of Scientific Engineering and Ap-
+plied Science (IJSEAS), V olume-3, Issue-1, Jan 2017.
+[4] Nagwa Elaraby, Sherif Barakat and Amira Rezk, “A Novel Siamese Network for
+Few/Zero-Shot Handwritten Character Recognition Tasks,” Computers, Materi-
+als Continua, 74, no.1, 2023.
+[5] Zhiyuan Li, Yi Xiao, Qi Wu, Min Jin, Huaxiang Lu, “Deep template matching for
+offline handwritten Chinese character recognition,” The Journal of Engineering,
+2020.
+[6] N. Shobha Rani, Vasudev Tb, Chandrajith Mb, and Manohar Na. 2D Morphable
+Feature Space for Handwritten Character Recognition. Procedia Computer Sci-
+ence, 167:2276–2285, 2020
+[7] Melekhov, I., Kannala, J., and Rahtu, E. (2019). Siamese Network Features for
+Image Matching. Department of Computer Science Aalto University, Finland
+20

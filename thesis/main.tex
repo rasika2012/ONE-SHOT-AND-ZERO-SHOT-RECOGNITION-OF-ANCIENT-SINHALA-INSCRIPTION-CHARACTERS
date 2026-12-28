@@ -1,0 +1,107 @@
+%% UoM thesis — built on the official uomthesis.cls template (see _template_original/ for the guide).
+%% Options: add UoMdraft for examiner drafts (1.5 spacing); add twoside for the final bound copy;
+%% add IEEEdoi to print DOIs in the reference list.
+\documentclass[12pt,UoMdraft,IEEEdoi]{uomthesis}
+
+\usepackage{packages/lgrind}
+\usepackage{cmap}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\newcolumntype{Y}{>{\centering\arraybackslash}X}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\usepackage{multirow}
+\usepackage{subcaption}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usepackage[linesnumbered,ruled,vlined]{algorithm2e}
+\usepackage{makecell}
+\usepackage{placeins}
+% Draft-only: visible TODO notes. Use [disable] (or remove the \todo calls) before submission.
+\usepackage[colorinlistoftodos,textsize=footnotesize]{todonotes}
+% \usepackage[disable]{todonotes}
+
+\begin{document}
+
+\title{One-Shot and Zero-Shot Recognition of Ancient Sinhala Inscription Characters: Siamese Metric Learning versus Vision-Language Foundation Models}
+\student{248284B}{Thilakarathna B.R.M} % TODO: use full name with initials exactly as in university registration records
+\degree{Master of Science in Computer Science}
+\department{Department of Computer Science \& Engineering}
+\type{Dissertation}
+\degreemonth{July}   % TODO: confirm submission month with the faculty
+\degreeyear{2027}    % TODO: confirm submission year
+\faculty{Faculty of Engineering}
+\keywords{Ancient Sinhala inscriptions, Siamese neural networks, few-shot learning, vision-language models, character recognition}
+\supervisorName{Dr. Thanuja D. Ambegoda}
+
+\maketitle
+
+\unNumChapter{Acknowledgement}
+I sincerely thank my supervisor, Dr. Thanuja D. Ambegoda, for their invaluable guidance, feedback and encouragement, which helped to refine this research and shape its direction. I am also grateful to the Department of Computer Science and Engineering, University of Moratuwa, for providing the resources and support that made this study possible.
+% TODO: add archaeology experts, data providers, compute providers.
+
+\begin{abstractpage}
+% PROVISIONAL abstract: rewrite once results are available (max 300 words, no symbols or maths).
+Ancient Sinhala inscriptions are primary sources for the history, language and society of Sri Lanka, yet reading them depends on a small number of specialist epigraphists, and existing automatic recognition systems are closed-set classifiers that degrade sharply on real, weathered inscription images. Because labelled examples are scarce and the script changed considerably across more than two millennia, this dissertation studies character recognition in the one-shot and zero-shot regimes. A curated dataset of ancient Sinhala character images is constructed from published epigraphic corpora, with period labels, degradation levels and splits at the level of whole inscriptions to prevent data leakage. Siamese and related metric-learning networks, which recognise a character by comparing it with one or a few reference examples, are benchmarked against template matching, convolutional classifiers, frozen self-supervised foundation features, and general-purpose vision-language models used without training or with a few examples supplied in the prompt. A hybrid in which the metric model shortlists candidates and a vision-language model selects among them is also evaluated, as is recognition from a single reference glyph taken from published script-evolution charts or rendered fonts. Models are compared under a standard episodic few-shot protocol with confidence intervals and paired statistical tests, and their robustness is analysed across real and synthetic degradation levels. The study contributes an annotated dataset, a reproducible benchmark and an analysis of when compact specialised models and large general-purpose models are each preferable for low-resource historical scripts.
+\end{abstractpage}
+
+% Table of Contents (do not change)
+\begin{ToC}
+    \makeatletter
+        \@starttoc{toc}
+    \makeatother
+\end{ToC}
+
+\iffigures
+    \begin{LoF}
+        \makeatletter
+            \@starttoc{lof}
+        \makeatother
+    \end{LoF}
+\fi
+
+\iftables
+    \begin{LoT}
+    \makeatletter
+        \@starttoc{lot}
+    \makeatother
+    \end{LoT}
+\fi
+
+\ifabbrs
+    \printacronyms
+\fi
+
+\ifappens
+    \begin{LoAp}
+    \makeatletter
+        \@starttoc{apc}
+    \makeatother
+    \end{LoAp}
+\fi
+
+\startContent
+
+\input{chapters/ch1_introduction}
+\input{chapters/ch2_background}
+\input{chapters/ch3_literature_review}
+% \input{chapters/ch4_dataset}
+% \input{chapters/ch5_methodology}
+% \input{chapters/ch6_results}
+% \input{chapters/ch7_discussion}
+% \input{chapters/ch8_conclusion}
+
+\begin{references}
+    \bibliography{references}
+\end{references}
+
+% \begin{appendices}
+% \appendiceC{Annotation Guidelines}{App:Annotation}
+% \appendiceC{Hyperparameters}{App:Hyper}
+% \end{appendices}
+
+\end{document}
