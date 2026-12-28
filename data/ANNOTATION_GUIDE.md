@@ -62,3 +62,16 @@ About 6–10 s per box, so roughly 3–4 hours of pure labelling for 1,500 boxes
 Plates from *Epigraphia Zeylanica* / *Inscriptions of Ceylon* stay in `data/raw/` (gitignored). Do not publish crops until licensing is confirmed (see `literature/MANUAL_DOWNLOADS.md` and the decisions for the supervisor).
 
 *Tooling tested 2026-12-28: the project JSON loads in VIA 2.0.12 in the browser (all attributes and 43 letter options present). Conversion, agreement (κ) and loading into `sinhala_fsl` work end-to-end on synthetic plates.*
+
+## 9. Faster option: the pre-labelled project (recommended)
+`data/annotations/prelabelled_project.json` already contains the **11 priority inscriptions (16 plate images)** with **about 3,300 proposed character boxes** (`data/tools/prelabel_plates.py`). The plates load automatically, so there is no need to "Add Files".
+1. VIA → **Project → Load** → `prelabelled_project.json`.
+2. The plate details (inscription ID, era) are pre-filled. Check them.
+3. Each box is a **proposal**. Many are good single characters; some cover 2–3 characters, are fragments, or are junk on worn stone.
+   - **Readable single character:** choose the `letter` (from the published reading). Adjust the box edges if needed.
+   - **Box covers several characters:** shrink it to one character and draw boxes for the others.
+   - **Junk / fragment / unreadable:** **just leave the letter empty.** Unlabelled boxes are dropped automatically on export, so there is no need to delete them.
+4. `note` shows `hint: ra 0.82 | i 0.80 | da 0.78`, the closest chart glyphs. **Treat it only as a hint:** it is often wrong (it is biased towards simple shapes such as ra and da). Your label must come from the published reading.
+5. Save as usual (**Project → Save**, then move the file back to `data/annotations/`; keep the name `prelabelled_project.json` or your own).
+
+Report this in Ch. 4 as *"model-assisted box proposals with full human labelling and verification; letter suggestions shown as hints only"*.
