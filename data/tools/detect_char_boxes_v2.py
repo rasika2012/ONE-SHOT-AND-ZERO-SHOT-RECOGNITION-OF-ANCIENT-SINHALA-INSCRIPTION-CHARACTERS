@@ -40,12 +40,28 @@ def impression_mask(g):
     return ndimage.binary_fill_holes(ndimage.binary_closing(keep, iterations=15))
 
 
-def stroke_mask(g, white_on_black=True):
+def stroke_mask(g, white_on_black=True, mode="page"):
     mask = impression_mask(g) if white_on_black else np.ones_like(g, bool)
-    inner = ndimage.binary_erosion(mask, iterations=12) if white_on_black else mask
-    local = ndimage.uniform_filter(g, size=61)
-    s = (g > local + 28) if white_on_black else (g < local - 28)
-    s = ndimage.binary_opening(s & inner, iterations=1)
+    inner = ndimage.binary_erosion(mask, iterations=12 if mode == "page" else 6) if white_on_black else mask
+    if mode == "page":   # EZ plates: high-contrast dark estampages (validated)
+        local = ndimage.uniform_filter(g, size=61)
+        s = (g > local + 28) if white_on_black else (g < local - 28)
+        s = ndimage.binary_opening(s & inner, iterations=1)
+        return s, inner
+    # crop mode (db.inscriptions.lk): low-contrast grey impressions, often halftone-screened.
+    # Blur away the halftone dots, take the residual against a broad local mean, and normalise
+    # it by ONE robust spread for the whole impression (not per-pixel std, which amplifies speckle).
+    H = g.shape[0]
+    b = ndimage.gaussian_filter(g, max(1.0, H / 650))
+    r = b - ndimage.uniform_filter(b, size=max(31, int(H / 8) | 1))
+    r = r if white_on_black else -r
+    vals = r[inner]
+    if vals.size == 0:
+        return np.zeros_like(g, bool), inner
+    med = np.median(vals)
+    mad = np.median(np.abs(vals - med)) * 1.4826 + 1e-6
+    s = ((r - med) / mad > 1.6) & inner
+    s = ndimage.binary_opening(s, iterations=1)
     return s, inner
 
 
@@ -119,7 +135,8 @@ def track_lines(prof, pitch, inner):
 def detect(path, white_on_black=True, debug=False, mode="auto"):
     g = np.asarray(Image.open(path).convert("L"), dtype=np.float32)
     H, W = g.shape
-    s, inner = stroke_mask(g, white_on_black)
+    page = (g.shape[0] >= 2500) if mode == "auto" else (mode == "page")
+    s, inner = stroke_mask(g, white_on_black, "page" if page else "crop")
     lp = line_pitch(s, inner, mode)
     pitch = lp[0] if lp else int(0.03 * H)
     ch = 0.72 * pitch            # character height ~ 70% of line pitch

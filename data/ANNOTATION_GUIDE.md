@@ -75,3 +75,10 @@ Plates from *Epigraphia Zeylanica* / *Inscriptions of Ceylon* stay in `data/raw/
 5. Save as usual (**Project → Save**, then move the file back to `data/annotations/`; keep the name `prelabelled_project.json` or your own).
 
 Report this in Ch. 4 as *"model-assisted box proposals with full human labelling and verification; letter suggestions shown as hints only"*.
+
+## 10. Fastest option: review reading-aligned characters (db.inscriptions.lk, E1–E2)
+For database records the label comes from the **published reading**: `align_readings.py` detects boxes and aligns them, line by line, with the aksharas of the transliteration. You only confirm each one.
+1. Double-click `data/processed/db_candidates/review.html`. Each crop shows the letter the reading assigns to it.
+2. **✓** if the crop shows that character (one character, reasonably boxed). **✗** if it is the wrong glyph (misaligned), several glyphs, a fragment, or unreadable. Use "✓ rest of line" when a whole line is right. `*` = letter restored by the editor: be strict.
+3. **Download CSV** (or Show CSV and paste it to me), then: `python data/tools/accept_db_review.py ~/Downloads/db_review.csv`, which writes `data/processed/crops_db.csv` (accepted crops only) and prints the alignment precision, worth reporting in Ch. 4.
+Boxes and alignment are automatic and imperfect: expect many ✗ on faint estampages. That is fine; only ✓ crops enter the dataset.

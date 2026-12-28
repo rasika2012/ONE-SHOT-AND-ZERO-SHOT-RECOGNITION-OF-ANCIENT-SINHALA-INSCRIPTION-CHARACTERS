@@ -57,6 +57,14 @@ def aksharas(text):
         anus = False
         if i < len(s) and s[i] in ANUSVARA:
             anus = True; i += 1
+        if cons and not v:
+            # Brahmi/Sinhala inscriptions have no vowel-less final consonant: a bare final m/ṃ is the
+            # anusvara of the previous akshara (sidham -> si dhaṃ); other bare consonants keep the inherent a.
+            if cons == ["m"] and out:
+                if out[-1]["modifier"] == "none":
+                    out[-1]["modifier"] = "anusvara"
+                out[-1]["text"] += "ṃ"
+                continue
         if cons:
             letter = cons[0] + "a"
             mod = "conjunct" if len(cons) > 1 else ({None: "none", "a": "none"}.get(v) or VOWEL_LETTER.get(v, v))
