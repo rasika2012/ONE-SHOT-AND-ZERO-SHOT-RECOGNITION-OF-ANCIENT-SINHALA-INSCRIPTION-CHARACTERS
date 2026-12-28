@@ -35,8 +35,38 @@ function exp(){try{const a=document.createElement('a');a.href=URL.createObjectUR
 paint();
 """
 
+PANEL_JS = r"""
+const pimg=document.getElementById('pimg'),hl=document.getElementById('hl'),zoom=document.getElementById('zoom'),info=document.getElementById('pvinfo');
+let pinned=null;
+function showCtx(c){const r=c.dataset.rel.split(',').map(Number);
+ if(pimg.getAttribute('src')!==c.dataset.full)pimg.src=c.dataset.full;
+ hl.style.left=(r[0]*100)+'%';hl.style.top=(r[1]*100)+'%';hl.style.width=(r[2]*100)+'%';hl.style.height=(r[3]*100)+'%';hl.style.display='block';
+ // zoom: about 5 character widths of context, centred on the box
+ const zw=zoom.clientWidth||420,zh=zoom.clientHeight||200,span=Math.max(r[2]*5,r[3]*2.2*zw/zh);
+ const scale=zw/(span);const cx=r[0]+r[2]/2,cy=r[1]+r[3]/2;
+ zoom.style.backgroundImage='url("'+c.dataset.full+'")';
+ const iw=scale,ih=scale*(pimg.naturalHeight&&pimg.naturalWidth?pimg.naturalHeight/pimg.naturalWidth:0.5);
+ zoom.style.backgroundSize=iw+'px '+ih+'px';
+ zoom.style.backgroundPosition=(zw/2-cx*iw)+'px '+(zh/2-cy*ih)+'px';
+ zoom.style.setProperty('--bw',(r[2]*iw)+'px');zoom.style.setProperty('--bh',(r[3]*ih)+'px');
+ info.textContent=c.dataset.info+(pinned===c?'  (pinned: click again to unpin)':'');}
+pimg.onload=()=>{if(pinned)showCtx(pinned)};
+cells.forEach(c=>{c.addEventListener('mouseenter',()=>{if(!pinned)showCtx(c)});
+ c.querySelector('img').addEventListener('click',()=>{document.querySelectorAll('.c.pin').forEach(x=>x.classList.remove('pin'));
+  if(pinned===c){pinned=null}else{pinned=c;c.classList.add('pin')}showCtx(c)})});
+"""
+
 CSS = """
 body{font-family:system-ui,sans-serif;margin:16px}
+#main{margin-right:44vw}
+#pv{position:fixed;top:12px;right:12px;width:42vw;bottom:12px;overflow:auto;background:#fafafa;border:1px solid #ccc;border-radius:8px;padding:8px;z-index:3}
+#pvinfo{font-size:14px;font-weight:600;margin-bottom:6px}
+#zoom{width:100%;height:200px;background:#666 no-repeat;border:1px solid #999;margin-bottom:8px;position:relative}
+#zoom::after{content:'';position:absolute;left:50%;top:50%;width:var(--bw,0);height:var(--bh,0);transform:translate(-50%,-50%);outline:3px solid #f03e3e}
+#wrap{position:relative;display:inline-block;width:100%}#pimg{width:100%;display:block}
+#hl{position:absolute;outline:3px solid #f03e3e;box-shadow:0 0 0 2000px rgba(0,0,0,.18);display:none;pointer-events:none}
+.c.pin{box-shadow:0 0 0 3px #1c7ed6}
+.c img{cursor:zoom-in}
 #bar{position:sticky;top:0;background:#fff;padding:8px 0;z-index:2;border-bottom:1px solid #ddd}
 #bar button{font-size:14px;padding:6px 12px;margin-right:6px}
 textarea{width:100%;height:200px;font-family:monospace}
@@ -60,6 +90,13 @@ def main():
         fa = m["file_attributes"]
         rec = recs.get(m["filename"], {})
         im = Image.open(ROOT / "raw" / "inscriptions_lk" / "images" / m["filename"]).convert("L")
+        # resized copy of the full estampage for the context panel
+        (out / "full").mkdir(exist_ok=True)
+        full_fn = "full/" + re.sub(r"[^A-Za-z0-9_.-]+", "_", Path(m["filename"]).stem) + ".jpg"
+        fim = im.copy()
+        fim.thumbnail((1600, 1600))
+        fim.save(out / full_fn, quality=88)
+        IW, IH = im.width, im.height
         lines = {}
         for g in m["regions"]:
             ra, s = g["region_attributes"], g["shape_attributes"]
@@ -75,7 +112,8 @@ def main():
             im.crop(box).save(out / "crops" / fn)
             row = dict(id=cid, path=f"crops/{fn}", **{"class": ra["letter"]}, modifier=ra["modifier"], text=txt,
                        era=fa["era"], source_inscription=fa["inscription_id"], restored=int("[restored]" in ra["note"]),
-                       image=m["filename"], bbox=";".join(map(str, box)))
+                       image=m["filename"], bbox=";".join(map(str, box)),
+                       full=full_fn, rel=",".join(f"{v:.4f}" for v in (s["x"] / IW, s["y"] / IH, s["width"] / IW, s["height"] / IH)))
             rows.append(row)
             lines.setdefault(li, []).append(row)
         if not lines:
@@ -88,7 +126,9 @@ def main():
             h.append(f"<div class=line><div class=rd>Line {li}: {rd} <button class=rowok>✓ rest of line</button></div>")
             for r in sorted(lines[li], key=lambda r: r["id"]):
                 mark = " *" if r["restored"] else ""
-                h.append(f"<div class=c data-id='{html.escape(r['id'])}'><img src='{html.escape(r['path'])}' loading=lazy>"
+                h.append(f"<div class=c data-id='{html.escape(r['id'])}' data-full='{html.escape(r['full'])}' data-rel='{r['rel']}' "
+                         f"data-info='{html.escape(fa['inscription_id'])} · line {li} · {html.escape(r['text'])}'>"
+                         f"<img src='{html.escape(r['path'])}' loading=lazy>"
                          f"<div class=lab>{html.escape(r['text'])}{mark}</div><button data-v=ok>✓</button><button data-v=bad>✗</button></div>")
             h.append("</div>")
         h.append("</div>")
@@ -102,7 +142,10 @@ def main():
             "(one character, reasonably boxed); ✗ otherwise. * = letter restored by the editor (be strict). "
             "<br><button onclick=exp()>Download CSV</button><button onclick=show()>Show CSV (copy)</button><span id=n></span>"
             "<div id=out style=display:none><p>Copy and paste into a file or a message:</p><textarea id=ta></textarea></div></div>"
-            + "".join(parts) + "<script>" + JS + "</script>")
+            + "<div id=main>" + "".join(parts) + "</div>"
+            "<div id=pv><div id=pvinfo>Hover over or click a crop to see it on the full estampage</div>"
+            "<div id=zoom></div><div id=wrap><img id=pimg alt=''><div id=hl></div></div></div>"
+            "<script>" + JS + PANEL_JS + "</script>")
     (out / "review.html").write_text(page, encoding="utf-8")
     print(f"{len(rows)} candidates from {len(parts)} inscriptions -> {out / 'review.html'}")
 
