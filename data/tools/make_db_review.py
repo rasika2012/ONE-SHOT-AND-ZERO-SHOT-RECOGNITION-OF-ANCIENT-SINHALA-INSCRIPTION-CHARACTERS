@@ -29,31 +29,62 @@ function paint(){let ok=0,bad=0;cells.forEach(c=>{const v=S[c.dataset.id];c.clas
 document.getElementById('n').textContent=' ✓ '+ok+'   ✗ '+bad+'   unreviewed '+(cells.length-ok-bad)+' / '+cells.length}
 cells.forEach(c=>c.querySelectorAll('button').forEach(b=>b.onclick=()=>{const id=c.dataset.id,v=b.dataset.v;if(S[id]===v)delete S[id];else S[id]=v;save();paint()}));
 document.querySelectorAll('.rowok').forEach(b=>b.onclick=()=>{b.closest('.line').querySelectorAll('.c').forEach(c=>{if(!S[c.dataset.id])S[c.dataset.id]='ok'});save();paint()});
-function csv(){let s='id,status\n';cells.forEach(c=>{s+=c.dataset.id+','+(S[c.dataset.id]||'unreviewed')+'\n'});return s}
+const KB='db_review_boxes_v1';let BX={};try{BX=JSON.parse(localStorage.getItem(KB)||'{}')}catch(e){}
+function saveB(){try{localStorage.setItem(KB,JSON.stringify(BX))}catch(e){}}
+function csv(){let s='id,status,adj_x,adj_y,adj_w,adj_h\n';cells.forEach(c=>{const b=BX[c.dataset.id];
+ s+=c.dataset.id+','+(S[c.dataset.id]||'unreviewed')+','+(b?b.map(v=>v.toFixed(5)).join(','):',,,')+'\n'});return s}
 function show(){const o=document.getElementById('out');o.style.display='block';const t=document.getElementById('ta');t.value=csv();t.select()}
 function exp(){try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv()],{type:'text/csv'}));a.download='db_review.csv';document.body.appendChild(a);a.click();a.remove()}catch(e){show()}}
 paint();
 """
 
 PANEL_JS = r"""
-const pimg=document.getElementById('pimg'),hl=document.getElementById('hl'),zoom=document.getElementById('zoom'),info=document.getElementById('pvinfo');
-let pinned=null;
-function showCtx(c){const r=c.dataset.rel.split(',').map(Number);
- if(pimg.getAttribute('src')!==c.dataset.full)pimg.src=c.dataset.full;
+const pimg=document.getElementById('pimg'),hl=document.getElementById('hl'),zoom=document.getElementById('zoom'),
+      zbox=document.getElementById('zbox'),info=document.getElementById('pvinfo');
+let pinned=null,cur=null,Z=null;   // Z = current zoom mapping {iw,ih,ox,oy}
+function boxOf(c){return BX[c.dataset.id]||c.dataset.rel.split(',').map(Number)}
+function aspect(){return pimg.naturalWidth?pimg.naturalHeight/pimg.naturalWidth:0.5}
+function placeBox(r){
  hl.style.left=(r[0]*100)+'%';hl.style.top=(r[1]*100)+'%';hl.style.width=(r[2]*100)+'%';hl.style.height=(r[3]*100)+'%';hl.style.display='block';
- // zoom: about 5 character widths of context, centred on the box
- const zw=zoom.clientWidth||420,zh=zoom.clientHeight||200,span=Math.max(r[2]*5,r[3]*2.2*zw/zh);
- const scale=zw/(span);const cx=r[0]+r[2]/2,cy=r[1]+r[3]/2;
- zoom.style.backgroundImage='url("'+c.dataset.full+'")';
- const iw=scale,ih=scale*(pimg.naturalHeight&&pimg.naturalWidth?pimg.naturalHeight/pimg.naturalWidth:0.5);
- zoom.style.backgroundSize=iw+'px '+ih+'px';
- zoom.style.backgroundPosition=(zw/2-cx*iw)+'px '+(zh/2-cy*ih)+'px';
- zoom.style.setProperty('--bw',(r[2]*iw)+'px');zoom.style.setProperty('--bh',(r[3]*ih)+'px');
- info.textContent=c.dataset.info+(pinned===c?'  (pinned: click again to unpin)':'');}
-pimg.onload=()=>{if(pinned)showCtx(pinned)};
+ if(Z){zbox.style.left=(Z.ox+r[0]*Z.iw)+'px';zbox.style.top=(Z.oy+r[1]*Z.ih)+'px';zbox.style.width=(r[2]*Z.iw)+'px';zbox.style.height=(r[3]*Z.ih)+'px';zbox.style.display='block'}}
+function showCtx(c,keepView){cur=c;const r=boxOf(c);
+ if(pimg.getAttribute('src')!==c.dataset.full)pimg.src=c.dataset.full;
+ if(!keepView){ // zoom: ~5 character widths of context, centred on the ORIGINAL box (so redrawing doesn't jump)
+  const o=c.dataset.rel.split(',').map(Number);
+  const zw=zoom.clientWidth||420,zh=zoom.clientHeight||300,span=Math.max(o[2]*5,o[3]*2.2*zw/zh);
+  const iw=zw/span,ih=iw*aspect(),cx=o[0]+o[2]/2,cy=o[1]+o[3]/2;
+  Z={iw:iw,ih:ih,ox:zw/2-cx*iw,oy:zh/2-cy*ih};
+  zoom.style.backgroundImage='url("'+c.dataset.full+'")';zoom.style.backgroundSize=iw+'px '+ih+'px';
+  zoom.style.backgroundPosition=Z.ox+'px '+Z.oy+'px';}
+ placeBox(r);
+ info.textContent=c.dataset.info+(BX[c.dataset.id]?'  · box adjusted':'')+(pinned===c?'  · pinned':'');}
+function refreshThumb(c){ // show the adjusted crop with CSS (works from file://, no canvas)
+ const r=boxOf(c),img=c.querySelector('img'),im=new Image();
+ im.onload=()=>{const W=im.naturalWidth,H=im.naturalHeight,th=70,k=th/(r[3]*H),tw=Math.max(8,r[2]*W*k);
+  let d=c.querySelector('.adjthumb');if(!d){d=document.createElement('div');d.className='adjthumb';img.after(d)}
+  d.style.width=tw+'px';d.style.height=th+'px';d.style.backgroundImage='url("'+c.dataset.full+'")';
+  d.style.backgroundSize=(W*k)+'px '+(H*k)+'px';d.style.backgroundPosition=(-r[0]*W*k)+'px '+(-r[1]*H*k)+'px';
+  img.style.display='none';d.onclick=()=>img.click()};
+ im.src=c.dataset.full}
+pimg.onload=()=>{if(cur)showCtx(cur)};
 cells.forEach(c=>{c.addEventListener('mouseenter',()=>{if(!pinned)showCtx(c)});
  c.querySelector('img').addEventListener('click',()=>{document.querySelectorAll('.c.pin').forEach(x=>x.classList.remove('pin'));
-  if(pinned===c){pinned=null}else{pinned=c;c.classList.add('pin')}showCtx(c)})});
+  if(pinned===c){pinned=null}else{pinned=c;c.classList.add('pin')}showCtx(c)});
+ if(BX[c.dataset.id]){c.classList.add('adj');refreshThumb(c)}});
+// Draw a new box on the zoom view (drag). Applies to the pinned crop (or the one last hovered).
+let drag=null;
+function rel(e){const b=zoom.getBoundingClientRect();return[(e.clientX-b.left-Z.ox)/Z.iw,(e.clientY-b.top-Z.oy)/Z.ih]}
+zoom.addEventListener('mousedown',e=>{if(!cur||!Z)return;e.preventDefault();if(!pinned){pinned=cur;cur.classList.add('pin')}drag=rel(e)});
+window.addEventListener('mousemove',e=>{if(!drag)return;const p=rel(e);
+ placeBox([Math.min(drag[0],p[0]),Math.min(drag[1],p[1]),Math.abs(p[0]-drag[0]),Math.abs(p[1]-drag[1])])});
+window.addEventListener('mouseup',e=>{if(!drag)return;const p=rel(e);
+ const r=[Math.max(0,Math.min(drag[0],p[0])),Math.max(0,Math.min(drag[1],p[1])),Math.abs(p[0]-drag[0]),Math.abs(p[1]-drag[1])];drag=null;
+ if(r[2]*Z.iw<6||r[3]*Z.ih<6){showCtx(cur,true);return}   // ignore accidental clicks
+ BX[cur.dataset.id]=r;saveB();cur.classList.add('adj');
+ if(!S[cur.dataset.id]){S[cur.dataset.id]='ok';save();paint()}   // adjusting a box implies the label is right
+ refreshThumb(cur);showCtx(cur,true)});
+document.getElementById('resetbox').onclick=()=>{if(!cur)return;delete BX[cur.dataset.id];saveB();cur.classList.remove('adj');
+ const d=cur.querySelector('.adjthumb');if(d)d.remove();cur.querySelector('img').style.display='';showCtx(cur,true)};
 """
 
 CSS = """
@@ -61,8 +92,11 @@ body{font-family:system-ui,sans-serif;margin:16px}
 #main{margin-right:44vw}
 #pv{position:fixed;top:12px;right:12px;width:42vw;bottom:12px;overflow:auto;background:#fafafa;border:1px solid #ccc;border-radius:8px;padding:8px;z-index:3}
 #pvinfo{font-size:14px;font-weight:600;margin-bottom:6px}
-#zoom{width:100%;height:200px;background:#666 no-repeat;border:1px solid #999;margin-bottom:8px;position:relative}
-#zoom::after{content:'';position:absolute;left:50%;top:50%;width:var(--bw,0);height:var(--bh,0);transform:translate(-50%,-50%);outline:3px solid #f03e3e}
+#zoom{width:100%;height:300px;background:#666 no-repeat;border:1px solid #999;margin-bottom:4px;position:relative;overflow:hidden;cursor:crosshair;user-select:none}
+#zbox{position:absolute;outline:3px solid #f03e3e;display:none;pointer-events:none}
+#zhelp{font-size:12px;color:#555;margin-bottom:8px}#resetbox{font-size:12px;margin-left:6px}
+.c.adj{outline:2px dashed #1c7ed6}
+.adjthumb{margin:auto;background-repeat:no-repeat;background-color:#999;cursor:zoom-in}
 #wrap{position:relative;display:inline-block;width:100%}#pimg{width:100%;display:block}
 #hl{position:absolute;outline:3px solid #f03e3e;box-shadow:0 0 0 2000px rgba(0,0,0,.18);display:none;pointer-events:none}
 .c.pin{box-shadow:0 0 0 3px #1c7ed6}
@@ -128,7 +162,7 @@ def main():
                 mark = " *" if r["restored"] else ""
                 h.append(f"<div class=c data-id='{html.escape(r['id'])}' data-full='{html.escape(r['full'])}' data-rel='{r['rel']}' "
                          f"data-info='{html.escape(fa['inscription_id'])} · line {li} · {html.escape(r['text'])}'>"
-                         f"<img src='{html.escape(r['path'])}' loading=lazy>"
+                         f"<img src='{html.escape(r['path'])}' data-orig='{html.escape(r['path'])}' loading=lazy>"
                          f"<div class=lab>{html.escape(r['text'])}{mark}</div><button data-v=ok>✓</button><button data-v=bad>✗</button></div>")
             h.append("</div>")
         h.append("</div>")
@@ -144,7 +178,10 @@ def main():
             "<div id=out style=display:none><p>Copy and paste into a file or a message:</p><textarea id=ta></textarea></div></div>"
             + "<div id=main>" + "".join(parts) + "</div>"
             "<div id=pv><div id=pvinfo>Hover over or click a crop to see it on the full estampage</div>"
-            "<div id=zoom></div><div id=wrap><img id=pimg alt=''><div id=hl></div></div></div>"
+            "<div id=zoom><div id=zbox></div></div>"
+            "<div id=zhelp>To fix a box: <b>click-drag on the zoom view</b> to draw the correct box (it is saved, the crop updates, and it is marked ✓). "
+            "<button id=resetbox>Reset box</button></div>"
+            "<div id=wrap><img id=pimg alt=''><div id=hl></div></div></div>"
             "<script>" + JS + PANEL_JS + "</script>")
     (out / "review.html").write_text(page, encoding="utf-8")
     print(f"{len(rows)} candidates from {len(parts)} inscriptions -> {out / 'review.html'}")

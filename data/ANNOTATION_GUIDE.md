@@ -81,4 +81,6 @@ For database records the label comes from the **published reading**: `align_read
 1. Double-click `data/processed/db_candidates/review.html`. Each crop shows the letter the reading assigns to it.
 2. **✓** if the crop shows that character (one character, reasonably boxed). **✗** if it is the wrong glyph (misaligned), several glyphs, a fragment, or unreadable. Use "✓ rest of line" when a whole line is right. `*` = letter restored by the editor: be strict.
 3. **Download CSV** (or Show CSV and paste it to me), then: `python data/tools/accept_db_review.py ~/Downloads/db_review.csv`, which writes `data/processed/crops_db.csv` (accepted crops only) and prints the alignment precision, worth reporting in Ch. 4.
+**Context panel (right):** hover over a crop to see it zoomed (with neighbours) and on the full estampage. Click a crop image to pin it.
+**Fixing a box:** if the label is right but the box is off, **click-drag on the zoom view** to draw the correct box. It is saved, the thumbnail updates, the crop is marked ✓, and `accept_db_review.py` re-cuts it from the full-resolution original. "Reset box" undoes it.
 Boxes and alignment are automatic and imperfect: expect many ✗ on faint estampages. That is fine; only ✓ crops enter the dataset.
