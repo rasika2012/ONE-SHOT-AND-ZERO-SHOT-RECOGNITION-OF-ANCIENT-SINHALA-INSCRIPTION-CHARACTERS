@@ -34,14 +34,19 @@ def embed_indices(method: FewShotMethod, ds: ImageRecords, indices: Sequence[int
 
 def evaluate_episodes(method: FewShotMethod, query_ds: ImageRecords, episodes: list[dict],
                       support_ds: ImageRecords | None = None, topk: Sequence[int] = (1, 5),
-                      progress: bool = True) -> dict:
+                      progress: bool = True, cache: dict[int, torch.Tensor] | None = None) -> dict:
+    """``cache`` (same-domain only): optional dict idx->embedding shared across calls,
+    e.g. to embed once and evaluate several N-way/K-shot settings."""
     support_ds = support_ds or query_ds
     same = support_ds is query_ds
     t0 = time.time()
     q_idx = [i for ep in episodes for i in ep["query"]]
     s_idx = [i for ep in episodes for i in ep["support"]]
     if same:
-        cache_q = cache_s = embed_indices(method, query_ds, q_idx + s_idx, progress=progress)
+        cache = {} if cache is None else cache
+        missing = [i for i in q_idx + s_idx if i not in cache]
+        cache.update(embed_indices(method, query_ds, missing, progress=progress) if missing else {})
+        cache_q = cache_s = cache
     else:
         cache_q = embed_indices(method, query_ds, q_idx, progress=progress)
         cache_s = embed_indices(method, support_ds, s_idx, progress=progress)

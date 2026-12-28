@@ -1,0 +1,33 @@
+# Siamese (triplet, semi-hard mining) on Omniglot background classes; validated on held-out base classes.
+run_name: siamese_triplet_omniglot
+seed: 0
+device: auto
+data:
+  name: omniglot
+  val_class_fraction: 0.1
+model:
+  backbone: resnet18      # any timm model name
+  pretrained: true        # ImageNet init (weights adapted to 1 input channel by timm)
+  embed_dim: 128
+  hidden_dim: 512
+  in_chans: 1
+  image_size: 105
+loss:
+  name: triplet
+  margin: 0.2
+sampler:
+  classes_per_batch: 16   # P
+  samples_per_class: 4    # K
+optim:
+  lr: 0.0003
+  weight_decay: 0.0001
+  epochs: 10
+  steps_per_epoch: 200
+augment:
+  rotation: 10            # degrees; never flip horizontally
+  elastic: 0
+val:
+  n_way: 5
+  k_shot: 1
+  q_query: 5
+  episodes: 200

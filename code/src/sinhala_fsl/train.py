@@ -84,7 +84,8 @@ def train(cfg: dict) -> Path:
     train_ds = base.subset_classes(train_cls, name="train")
     val_ds = base.subset_classes(val_cls, name="val")
     v = cfg["val"]
-    val_eps = sample_episodes(val_ds, v["n_way"], v["k_shot"], v["q_query"], v["episodes"], seed=cfg["seed"])
+    val_eps = sample_episodes(val_ds, v["n_way"], v["k_shot"], v["q_query"], v["episodes"], seed=cfg["seed"],
+                              group_mode=v.get("group_mode"))
 
     m = cfg["model"]
     net = EmbeddingNet(m["backbone"], m["pretrained"], m["embed_dim"], m["in_chans"], m["hidden_dim"]).to(device)

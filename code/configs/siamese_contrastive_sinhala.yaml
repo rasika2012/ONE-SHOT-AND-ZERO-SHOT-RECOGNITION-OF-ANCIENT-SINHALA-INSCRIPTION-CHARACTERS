@@ -1,0 +1,39 @@
+# Template for the Sinhala inscription crops (folder + metadata CSV). Paths are relative
+# to the directory you run from (code/).
+run_name: siamese_contrastive_sinhala
+seed: 0
+device: auto
+data:
+  name: folder
+  csv: ../data/processed/crops.csv     # columns: path,class,era,source_inscription,degradation
+  group_column: source_inscription
+  novel_fraction: 0.3                  # or list explicit novel_classes: [...]
+  split_seed: 0
+  val_class_fraction: 0.15
+model:
+  backbone: resnet18
+  pretrained: true
+  embed_dim: 128
+  hidden_dim: 512
+  in_chans: 1
+  image_size: 105
+loss:
+  name: contrastive
+  margin: 1.0
+sampler:
+  classes_per_batch: 8
+  samples_per_class: 4
+optim:
+  lr: 0.0001
+  weight_decay: 0.0001
+  epochs: 20
+  steps_per_epoch: 100
+augment:
+  rotation: 10
+  elastic: 30
+val:
+  n_way: 5
+  k_shot: 1
+  q_query: 3
+  group_mode: class      # no support/query from the same inscription
+  episodes: 200

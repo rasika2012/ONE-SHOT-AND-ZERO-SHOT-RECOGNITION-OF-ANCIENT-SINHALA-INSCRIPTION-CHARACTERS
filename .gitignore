@@ -44,3 +44,6 @@ thesis_overleaf.zip
 
 # External datasets / third-party images
 data/external/
+
+# Private correspondence
+supervisor_pack/

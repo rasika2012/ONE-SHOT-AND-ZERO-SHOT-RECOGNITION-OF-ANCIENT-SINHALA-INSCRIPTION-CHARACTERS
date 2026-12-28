@@ -63,7 +63,7 @@ class SiameseMethod(FewShotMethod):
 
     @classmethod
     def from_checkpoint(cls, path: str | Path, device: torch.device, name: str | None = None):
-        ckpt = torch.load(path, map_location="cpu", weights_only=False)
+        ckpt = torch.load(path, map_location="cpu", weights_only=True)
         m = ckpt["config"]["model"]
         net = EmbeddingNet(m.get("backbone", "resnet18"), pretrained=False, embed_dim=m.get("embed_dim", 128),
                            in_chans=m.get("in_chans", 1), hidden_dim=m.get("hidden_dim", 512))
