@@ -110,8 +110,8 @@ cells.forEach(td=>td.querySelectorAll('button').forEach(b=>b.onclick=()=>{const 
 if(S[f]&&S[f].v===v){delete S[f]}else if(v==='bad'){const c=prompt('Wrong letter for '+td.dataset.l+' / '+td.dataset.e+'. Correct letter (optional):','');if(c===null)return;S[f]={v:'bad',note:c}}else{S[f]={v:'ok'}}
 save();paint()}));
 function allok(){if(!confirm('Mark every unreviewed glyph as correct?'))return;cells.forEach(td=>{if(!S[td.dataset.f])S[td.dataset.f]={v:'ok'}});save();paint()}
-function csv(){let s='path,assigned_letter,era,status,correct_letter\n';cells.forEach(td=>{const x=S[td.dataset.f]||{};
-s+=`${td.dataset.f},${td.dataset.l},${td.dataset.e},${x.v||'unreviewed'},"${String(x.note||'').replace(/"/g,'""')}"\n`});return s}
+function csv(){let s='path,assigned_letter,era,status,correct_letter\\n';cells.forEach(td=>{const x=S[td.dataset.f]||{};
+s+=`${td.dataset.f},${td.dataset.l},${td.dataset.e},${x.v||'unreviewed'},"${String(x.note||'').replace(/"/g,'""')}"\\n`});return s}
 function show(){const o=document.getElementById('out');o.style.display='block';const t=document.getElementById('ta');t.value=csv();t.select()}
 function exp(){try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv()],{type:'text/csv'}));a.download='chart_review.csv';document.body.appendChild(a);a.click();a.remove()}catch(e){show()}}
 paint();</script>""")
