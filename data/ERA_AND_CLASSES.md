@@ -39,3 +39,11 @@ For few-shot splits, pick about 25–30 **base** classes and hold out about 10 *
 | 8–10 AD | Thiriyaya (733–771), Viyaulpotha (853–887), Dorabewila (915–923), Badulla (946–954), Polonnaruwa (982–1029), Indikatuseya (982–1029) |
 
 **Leakage warning:** if these same inscriptions also supply training or query crops, the chart template and the query come from the same inscription. For E8, report results separately on inscriptions **not** in this list.
+
+## ✅ Template set extracted (2026-12-28)
+`data/external/chart_templates/` (gitignored; rebuild with `python data/tools/extract_chart_templates.py <survey.pdf> <out>`):
+- **431 glyph images** mapped to (letter, era), plus `templates.csv` (path, letter_si, letter, era, era_dates, source_ref, page). Visually checked against Nandasara Fig. 10 (`contact_sheet.png`).
+- Per era: E1 36 · E2 28 · E3 26 · E4 33 · E5 36 · E6 39 · E7 38 · P1737 36 · P1876 49 · P1891 61 · F1996 49. (The 1998 Unicode column is rendered text, not images; render it from a font if needed.)
+- **41 letters attested in E1–E5**: a, ā, æ, ǣ, i, u, ū, e, o, ka, kha, ga, gha, ca, cha, ja, jha, ṭa, ṭha, ḍa, ḍha, ṇa, ta, tha, da, dha, na, pa, pha, ba, bha, ma, ya, ra, la, va, śa, ṣa, sa, ha, ḷa.
+- `source_ref` (superscript inscription number, per era) is recorded for 155 of the 159 E1–E5 glyphs. Map the numbers to inscriptions using the table above. **Use this for the leakage control.**
+- Caveat: a few crops include a stray superscript digit or table rule. Strip these in preprocessing (largest connected component / border clearing).
