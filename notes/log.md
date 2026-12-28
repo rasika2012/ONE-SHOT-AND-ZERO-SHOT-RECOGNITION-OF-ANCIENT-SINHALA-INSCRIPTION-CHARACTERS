@@ -34,3 +34,4 @@
 
 ## 2026-12-28 (cont.) — db.inscriptions.lk
 - Author chose to download all 1,534 records now (private, polite, research-only; delete if IAHS declines); permission email being sent. Size-normalised detector v2 + akshara splitter committed.
+- Permission email to IAHS (info@inscriptions.lk) SENT by the author 2026-12-28. Awaiting reply.
