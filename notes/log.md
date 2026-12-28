@@ -17,3 +17,6 @@
 ## 2026-12-28 (cont.) — Switched to UoM thesis template
 - Extracted UoM_Thesis_Template.zip → thesis/_template_original/; thesis/main.tex now uses uomthesis.cls (UoMdraft, IEEEdoi), with title/degree/supervisor/keywords, provisional abstract, acknowledgement. Old generic main kept as thesis/_generic_main_backup.tex.
 - Narrowed Ch3 longtable to fit 14.5 cm text width. Installed tectonic (brew) for local builds.
+
+## 2026-12-28 (cont.) — Deadlines received
+- Intent to Graduate 31 Jan 2027; Initial thesis 30 Apr; Final 30 Jun; supplication end Jul. Timeline in PLAN §6 rewritten to 17 weeks with scope guard.

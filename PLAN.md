@@ -151,26 +151,38 @@ Also plan for: **one paper submission** (e.g. MERCon, ICTer, ICARC, or an ACM/IE
 
 ---
 
-## 6. Timeline (draft; adjust to the confirmed deadline)
+## 6. Timeline (REVISED 2026-12-28 to the official 2027 deadlines)
 
-Assumes about 26 weeks, starting **Jan 2027**, part-time alongside work.
+### Official deadlines (MSc in CS, 2027)
+| Date (soft deadline) | Item | Notes |
+|---|---|---|
+| **31 Jan 2027** | **Intent to Graduate form** | Critical: starts the appointment of the examination panel. Needs an agreed **title**, so settle it with the supervisor in January |
+| **30 Apr 2027** | **Initial Thesis Submission** | A **complete thesis** (all chapters, results, abstract), sent to examiners |
+| **30 Jun 2027** | **Final Thesis Submission** | After examiner corrections |
+| ~End Jul 2027 | Convocation supplication form | Form opens March 2027 |
 
-| Weeks | Dates (approx.) | Work | Deliverable |
-|-------|-----------------|------|-------------|
-| 1 | 29 Dec – 4 Jan | Admin, supervisor meeting, inventory of existing work | Confirmed deadline and scope |
-| 1–4 | Jan | Literature update, review matrix, revised proposal chapters 1–3 | Updated proposal / Ch. 1–3 draft |
-| 3–9 | mid Jan – Feb | Dataset: scanning, segmentation, annotation tool, labelling, κ check | Dataset v1 + statistics |
-| 6–8 | Feb | Code skeleton, data loaders, baselines (template matching, CNN) | Baseline results |
-| 9–14 | Mar – mid Apr | Siamese/triplet/ProtoNet/DINOv2; transfer from Omniglot | E1–E4 results |
-| 14–16 | Apr | Robustness, ablations, visualisations (E5–E6) | Full results tables/figures |
-| 12–20 | Mar – May (overlapping) | Write Ch. 4–6 as results arrive | Draft Ch. 4–6 |
-| 18–20 | May | Paper draft from results | Paper submission |
-| 20–23 | June | Discussion, conclusion, abstract; full draft to supervisor | Full thesis draft v1 |
-| 23–26 | June – July | Revisions, proofreading, plagiarism check, formatting | Final submission |
+That leaves **about 17 weeks** to a complete thesis. The scope is tightened to fit (see "Scope guard" below).
 
-Rule of thumb: **write while you experiment**. Don't leave writing to the end.
+### Week-by-week plan
+| Wk | Dates | Research | Writing | Milestone |
+|----|-------|----------|---------|-----------|
+| 1 | 29 Dec – 4 Jan | Email supervisor; download EZ vols; run code on Omniglot | Send Ch 1–3 PDF + plan to supervisor | Meeting booked |
+| 2 | 5 – 11 Jan | **Supervisor meeting**: approve title, scope, eras, class list. Set up annotation tool | | Title agreed |
+| 3–6 | 12 Jan – 8 Feb | **Dataset**: find the inscriptions, crop and label (target ≥ 20 inscriptions, ≥ 1,500 crops, ~30–41 classes); second annotator on 10–20%; splits | Ch 4 (Dataset) drafted alongside | **Intent to Graduate form submitted by 31 Jan** |
+| 5–7 | 2 – 22 Feb | Baselines on Sinhala: template matching, CNN, DINOv2/CLIP (E1/E2) | Ch 5 (Methodology) draft | Dataset v1 frozen (8 Feb) |
+| 7–10 | 16 Feb – 15 Mar | **Core**: Siamese (contrastive / triplet / ArcFace), transfer from Omniglot/Brahmi (E3, E4); chart-template one-shot (E8) | Ch 5 done | Core results (15 Mar) |
+| 9–11 | 2 – 22 Mar | **VLM benchmark** (E7): 1 open + 1 closed model, zero-shot and few-shot; hybrid if time allows. Robustness (E5) | Ch 6 (Results) as results arrive | All experiments done (22 Mar) |
+| 12–13 | 23 Mar – 5 Apr | Statistics, figures, error analysis | Ch 6, Ch 7 (Discussion), Ch 8 (Conclusion), abstract | **Full draft v1 to supervisor (5 Apr)** |
+| 14–16 | 6 – 26 Apr | Fix gaps the supervisor finds | Revise; proofread; plagiarism check; format check | Final draft (26 Apr) |
+| 17 | 27 – 30 Apr | | Fill in the submission form | **Initial submission (30 Apr)** |
+| — | May – Jun | Respond to examiners; draft a paper from the results | Corrections | **Final submission (30 Jun)** |
+| — | Mar – Jul | | | Supplication form (opens March; due end of July) |
 
----
+### Scope guard (to fit 17 weeks)
+- **Must have:** dataset; E1–E4 (Siamese vs baselines, losses, transfer); E8 (chart templates); E7 with **two** VLMs (one open, one closed), zero-shot and few-shot; basic robustness (E5 on real degradation levels and one synthetic sweep).
+- **Nice to have** (drop if behind by 15 Mar): SNN+VLM hybrid, extra losses or backbones, full ablations (E6), self-supervised pre-training on inscription crops, EpiSAM.
+- **After 30 April:** conference paper (MERCon / ICTer).
+- Write while experimenting. No chapter waits for "all results".
 
 ## 7. Risks & mitigations
 
@@ -195,7 +207,7 @@ Rule of thumb: **write while you experiment**. Don't leave writing to the end.
 
 ## 9. Next 7 days — concrete checklist
 - [x] Draft thesis Ch 1–3 (first drafts, 2026-12-28)
-- [ ] Email faculty and the supervisor (Section 0)
+- [ ] Email the supervisor (Section 0). Deadlines confirmed: Intent form 31 Jan, initial thesis 30 Apr, final 30 Jun 2027
 - [ ] Gather all existing 2025 materials into this folder
 - [ ] Set up Zotero and run the first literature searches on themes 1, 3 and 4 (15+ papers)
 - [ ] Create `literature/review_matrix.md`

@@ -1,0 +1,20 @@
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+# data caches
+data_cache/
+.cache/
+hf_cache/
+# generated episodes / embeddings caches
+episodes/*.json
+!episodes/.gitkeep
+*.npy
+*.npz
+# checkpoints
+*.pt
+*.pth
+*.ckpt
+checkpoints/
