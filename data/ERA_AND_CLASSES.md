@@ -47,3 +47,6 @@ For few-shot splits, pick about 25–30 **base** classes and hold out about 10 *
 - **41 letters attested in E1–E5**: a, ā, æ, ǣ, i, u, ū, e, o, ka, kha, ga, gha, ca, cha, ja, jha, ṭa, ṭha, ḍa, ḍha, ṇa, ta, tha, da, dha, na, pa, pha, ba, bha, ma, ya, ra, la, va, śa, ṣa, sa, ha, ḷa.
 - `source_ref` (superscript inscription number, per era) is recorded for 155 of the 159 E1–E5 glyphs. Map the numbers to inscriptions using the table above. **Use this for the leakage control.**
 - Caveat: a few crops include a stray superscript digit or table rule. Strip these in preprocessing (largest connected component / border clearing).
+
+## ✅ Manual review (2026-12-28)
+All 431 glyphs reviewed by the author on `review.html`: **428 correct, 3 excluded**. All three are composite cells in the 1891 column (anusvara and visarga printed as "අ(ං"-type combined forms; ī cell contains two letters), not mislabels. Review record: `data/annotations/chart_template_review_2026-12-28.csv`. **Use `data/external/chart_templates/templates_reviewed.csv` (428 glyphs) for all experiments.** All 159 ancient (E1–E5) glyphs passed review.
