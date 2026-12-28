@@ -31,3 +31,6 @@
 
 ## 2026-12-28 (cont.) — Plates
 - EZ Vols 1-4 from Noolaham; 136 plates extracted (data/raw/plates), captions read -> plates_index.csv (121 inscription IDs). 12 chart-source inscriptions found (incl. Periyankulama E1 on EZ1-PL13b). Labelling order in data/LABELLING_PLAN.md.
+
+## 2026-12-28 (cont.) — db.inscriptions.lk
+- Author chose to download all 1,534 records now (private, polite, research-only; delete if IAHS declines); permission email being sent. Size-normalised detector v2 + akshara splitter committed.
