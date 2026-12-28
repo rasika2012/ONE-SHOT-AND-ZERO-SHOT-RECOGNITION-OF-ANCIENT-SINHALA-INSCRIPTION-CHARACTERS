@@ -21,7 +21,7 @@ Not relevant despite the name: `Nacryos/ancient-scripts-datasets` (linguistic te
 | **BrahmiGAN** Early Brahmi letters (888 real from 73 Sri Lankan inscriptions + 21,195 synthetic) | Zenodo record 14961074 (Surasinghe & Thanikasalam 2026) | **Closest to our domain.** Pre-training, possibly the Early Brahmi era classes ⭐ |
 | **InscriptionOCR** Brahmi (~200k images) | Khalane et al. 2026 (check hosting) | Large Brahmi pre-training ⭐ |
 | GHCR Grantha dataset | Data in Brief 2024 (PMC11381429) | Related Indic script |
-| *Epigraphia Zeylanica* Vols 1, 3, 4 (scanned volumes) | Zenodo 1327580, 1552827, 1340674 | **Raw source plates for building our dataset**, and possible script charts (RQ6) ⭐ |
+| *Epigraphia Zeylanica* Vols 1–4 (scanned volumes; **downloaded from Noolaham**, `data/raw/sources/`; 136 plates in `data/raw/plates/`) | Noolaham (Zenodo 1327580, 1552827, 1340674 block automated access) | **Raw source plates for building our dataset**, and possible script charts (RQ6) ⭐ |
 
 ## Next actions
 - [ ] Request access to EpiSAM on Hugging Face (needs an HF account)

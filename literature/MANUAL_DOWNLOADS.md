@@ -9,8 +9,8 @@ Save into the matching `papers/<theme>/` folder.
 - [ ] Heenkenda & Fernando 2025, YOLOv5 detection of Sinhalese inscriptions: doi:10.4038/kjms.v7i2.210 (CC BY 4.0)
 - [ ] Liu et al. 2022, Siamese one-shot ancient-character recognition, *Scientific Reports* (link in `themes/B_siamese_fewshot.md`)
 - [ ] Zhao et al. 2022, **FFD Augmentor** (few-shot oracle characters), ACCV, CVF open access: https://openaccess.thecvf.com/content/ACCV2022/html/Zhao_FFD_Augmentor_Towards_Few-Shot_Oracle_Character_Recognition_from_Scratch_ACCV_2022_paper.html
-- [ ] **Epigraphia Zeylanica Vol. 4** (150 MB), Zenodo doi:10.5281/zenodo.1340674. ⭐ It may contain a 4th–9th-century script table (needed for RQ6). Check the plates.
-- [ ] Epigraphia Zeylanica Vol. 1 (doi:10.5281/zenodo.1327580) and Vol. 3 (doi:10.5281/zenodo.1552827): check for script charts.
+- [x] **Epigraphia Zeylanica Vols 1–4**: downloaded 2026-12-28 from **Noolaham** (noolaham.org; Zenodo blocked automated access) into `data/raw/sources/`. 136 estampage plates extracted to `data/raw/plates/` (index: `data/raw/plates_index.csv`).
+- [ ] EZ Vols 5+ and *Inscriptions of Ceylon* Vol. I (Early Brahmi caves, needed for era E1): not on Noolaham. Try Zenodo in a browser (use its unblock link) or the UoM / Peradeniya library.
 
 ## B. Paywalled: get through the UoM library / IEEE / Springer access, or ask the authors
 - [ ] Karunarathne 2022, Handwritten Sinhala character recognition, **MSc thesis, UoM** (UoM library; also a useful example of a UoM MSc thesis)

@@ -28,3 +28,6 @@
 ## 2026-12-28 (cont.) — Annotation tooling + E8 pilot
 - VIA 2.0.12 + pre-configured project (data/annotations/sinhala_via_project.json), via_to_crops.py, via_agreement.py, ANNOTATION_GUIDE.md; tested end-to-end (synthetic) and project loads in browser.
 - E8 pilot (chart-only cross-era one-shot, all-way ~26-36 letters, chance ~3-4%): adjacent eras 33-54% top-1 (e.g. E2->E1 46-54%, E4->E5 33-47%); distant eras and modern font->ancient near chance (3-16%). Frozen features do not bridge script evolution -> era-matched templates + learned invariance needed. Results: experiments/E8_pilot_chart_cross_era/.
+
+## 2026-12-28 (cont.) — Plates
+- EZ Vols 1-4 from Noolaham; 136 plates extracted (data/raw/plates), captions read -> plates_index.csv (121 inscription IDs). 12 chart-source inscriptions found (incl. Periyankulama E1 on EZ1-PL13b). Labelling order in data/LABELLING_PLAN.md.
