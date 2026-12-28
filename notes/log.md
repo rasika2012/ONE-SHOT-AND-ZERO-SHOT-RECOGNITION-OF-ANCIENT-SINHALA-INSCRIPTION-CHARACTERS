@@ -20,3 +20,11 @@
 
 ## 2026-12-28 (cont.) — Deadlines received
 - Intent to Graduate 31 Jan 2027; Initial thesis 30 Apr; Final 30 Jun; supplication end Jul. Timeline in PLAN §6 rewritten to 17 weeks with scope guard.
+
+## 2026-12-28 (cont.) — Code pipeline
+- code/ sinhala_fsl package; 28 tests pass. Omniglot 5w1s 100 ep: NCC 48.89±1.95, ResNet-18 79.49±1.98, DINOv2-S 79.97±1.97 (experiments/E1_baselines_omniglot).
+- Supervisor pack prepared (supervisor_pack/, gitignored).
+
+## 2026-12-28 (cont.) — Annotation tooling + E8 pilot
+- VIA 2.0.12 + pre-configured project (data/annotations/sinhala_via_project.json), via_to_crops.py, via_agreement.py, ANNOTATION_GUIDE.md; tested end-to-end (synthetic) and project loads in browser.
+- E8 pilot (chart-only cross-era one-shot, all-way ~26-36 letters, chance ~3-4%): adjacent eras 33-54% top-1 (e.g. E2->E1 46-54%, E4->E5 33-47%); distant eras and modern font->ancient near chance (3-16%). Frozen features do not bridge script evolution -> era-matched templates + learned invariance needed. Results: experiments/E8_pilot_chart_cross_era/.
