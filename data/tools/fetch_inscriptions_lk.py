@@ -5,7 +5,7 @@ for private, non-commercial research only, pending written permission from IAHS 
 info@inscriptions.lk). Do not redistribute. Delete if permission is declined. Output stays in
 data/raw/ (gitignored).
 
-Behaviour: 1 request every 3-5 s (randomised), a single connection, resumable (skips
+Behaviour: 1 request every 8-12 s (randomised; slowed after the site became slow on 2026-12-28), a single connection, resumable (skips
 records/images already saved), stops on repeated errors or HTTP 429/403.
 
 Output (data/raw/inscriptions_lk/):
@@ -33,6 +33,9 @@ BASE = "https://db.inscriptions.lk"
 UA = "Mozilla/5.0 (academic research; slow single-connection download)"
 
 
+FAILS = {"timeouts": 0}
+
+
 def get(url, binary=False, tries=3):
     for k in range(tries):
         try:
@@ -42,20 +45,28 @@ def get(url, binary=False, tries=3):
                 data = r.read()
             return data if binary else data.decode("utf-8", "replace")
         except urllib.error.HTTPError as e:
-            if e.code in (403, 429):
+            if e.code == 403 and binary:
+                print(f"HTTP 403 on image {url}: file forbidden on server, skipping", flush=True)
+                return None
+            if e.code in (403, 429, 503):
                 print(f"HTTP {e.code} on {url}: stopping politely. Resume later.", flush=True)
                 sys.exit(2)
             if e.code == 404:
                 return None
             time.sleep(10 * (k + 1))
-        except Exception as e:  # network hiccup
+        except Exception as e:  # network hiccup / timeout
             print(f"retry {k + 1} for {url}: {e}", flush=True)
-            time.sleep(10 * (k + 1))
+            FAILS["timeouts"] += 1
+            if FAILS["timeouts"] >= 6:
+                print("Site not responding (6 failures): stopping politely. Resume later.", flush=True)
+                sys.exit(3)
+            time.sleep(30 * (k + 1))
+    FAILS["timeouts"] = max(0, FAILS["timeouts"] - 1)
     return None
 
 
 def pause():
-    time.sleep(random.uniform(3.0, 5.0))
+    time.sleep(random.uniform(8.0, 12.0))
 
 
 def text(fragment):
