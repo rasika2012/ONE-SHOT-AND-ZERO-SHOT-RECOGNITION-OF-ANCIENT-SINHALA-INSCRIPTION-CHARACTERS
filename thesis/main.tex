@@ -22,8 +22,16 @@
 \usepackage{makecell}
 \usepackage{placeins}
 % Draft-only: visible TODO notes. Use [disable] (or remove the \todo calls) before submission.
-\usepackage[colorinlistoftodos,textsize=footnotesize]{todonotes}
-% \usepackage[disable]{todonotes}
+% Review notes (\todo{...}): hidden by default. Change \showtodosfalse to \showtodostrue
+% to see them as small inline boxes. Full list: thesis/TODO.md
+\newif\ifshowtodos
+\showtodosfalse
+\ifshowtodos
+  \usepackage[colorinlistoftodos,textsize=scriptsize,color=orange!25]{todonotes}
+  \setuptodonotes{inline}
+\else
+  \usepackage[disable]{todonotes}
+\fi
 
 \begin{document}
 
