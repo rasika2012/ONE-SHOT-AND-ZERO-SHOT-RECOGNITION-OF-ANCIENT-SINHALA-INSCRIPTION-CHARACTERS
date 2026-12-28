@@ -68,6 +68,8 @@ This keeps the SNN core, frames the contribution around one-shot learning and ro
 
 ### 2.4 Scope
 - **In scope:** isolated character crops, a defined set of periods (e.g. Brahmi-era to ~10th–13th c.; pick based on available data), and character-level recognition and verification.
+- **Cropping:** characters are cropped **manually or semi-automatically** (drawing boxes in an annotation tool) as a data-preparation step, described in Ch. 4 with no novelty claimed. *Automatic* segmentation is **out of scope**. EpiSAM is optional, worth using only if manual cropping proves too slow.
+- **Era and character list:** see `data/ERA_AND_CLASSES.md` (Nandasara 2019 chart: 5 ancient eras, about 40 attested letters, 32 source inscriptions).
 - **Out of scope (Future Work):** full-line or page OCR, automatic segmentation of whole inscriptions, transliteration or translation, linguistic context models, end-user application.
 
 ---
