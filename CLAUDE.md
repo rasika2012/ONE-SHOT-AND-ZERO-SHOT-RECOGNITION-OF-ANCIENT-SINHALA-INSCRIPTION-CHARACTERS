@@ -13,7 +13,7 @@ The original proposal (Jan 2025) is `248284B - Draft.pdf`; its extracted text is
 - `data/raw/` source scans (do not modify) · `data/processed/` crops, labels, splits
 - `code/` Python/PyTorch source (git repo)
 - `experiments/` configs, logs, result tables and figures per experiment ID (E1–E6)
-- `thesis/` LaTeX thesis on the official UoM template (`uomthesis.cls`; `main.tex` sets title/degree/abstract; `chapters/*.tex`; `references.bib`). Original template + formatting guide in `thesis/_template_original/`. Build: `tectonic -X compile main.tex` (or Overleaf). Figures use the `uomfigure` environment; tables use `table` with caption above; abbreviations use `\abbr{Long}{Short}`; text width is 14.5 cm.
+- `thesis/` LaTeX thesis on the official UoM template (`uomthesis.cls`; `main.tex` sets title/degree/abstract; `chapters/*.tex`; `references.bib`). Original template + formatting guide in `uom_template_original/`. Build: `tectonic -X compile main.tex` (or Overleaf). Figures use the `uomfigure` environment; tables use `table` with caption above; abbreviations use `\abbr{Long}{Short}`; text width is 14.5 cm.
 - `notes/` meeting notes (`meetings.md`) and research log (`log.md`)
 
 ## Working conventions
