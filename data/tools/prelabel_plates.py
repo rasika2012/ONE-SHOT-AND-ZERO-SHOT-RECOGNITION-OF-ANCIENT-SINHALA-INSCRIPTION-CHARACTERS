@@ -1,7 +1,7 @@
 """Pre-annotate plates for VIA: proposed character boxes + suggested letters.
 
 For each plate (with a known era in data/raw/plates_index.csv):
-  1. propose character boxes (detect_char_boxes.detect)
+  1. propose size-normalised, line-ordered character boxes (detect_char_boxes_v2.detect, page mode)
   2. crop each box, invert (estampage = white on black), clean, and embed with frozen DINOv2
   3. compare with the reviewed chart templates of the plate's era and its neighbouring eras
   4. leave `letter` EMPTY and put the top-3 template matches in `note` as a hint ("hint: ka 0.71 | ga 0.65 | ...").
@@ -32,7 +32,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent  # data/
 sys.path.insert(0, str(ROOT.parent / "code" / "src"))
 sys.path.insert(0, str(ROOT.parent / "code" / "scripts"))
-from detect_char_boxes import detect  # noqa: E402
+from detect_char_boxes_v2 import detect as detect_v2  # noqa: E402
 from make_via_project import project as EMPTY_PROJECT  # noqa: E402
 from pilot_chart_cross_era import clean_glyph  # noqa: E402
 from sinhala_fsl.models.frozen import build_frozen  # noqa: E402
@@ -79,7 +79,8 @@ def main():
     for p in plates:
         eras = [e for e in ERA_SEQ if e in p["era"]]
         pool = [i for i, r in enumerate(tpl_rows) if r["era"] in neighbours(eras)]
-        boxes, (W, H) = detect(ROOT / "raw" / "plates" / p["file"])
+        boxes, (W, H), info = detect_v2(ROOT / "raw" / "plates" / p["file"], mode="page")
+        boxes = [b[:4] for b in boxes]
         im = Image.open(ROOT / "raw" / "plates" / p["file"]).convert("L")
         crops = [clean_glyph(ImageOps.invert(im.crop(tuple(b)))) for b in boxes]
         regions = []

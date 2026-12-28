@@ -29,3 +29,8 @@ Not relevant despite the name: `Nacryos/ancient-scripts-datasets` (linguistic te
 - [ ] Find where InscriptionOCR is hosted (paper / GitHub)
 - [ ] Download EZ Vol. 4 in a browser and check the plates for a script table
 - [ ] Check the licence of `sinhala-handwritten-ocr-623`
+
+## db.inscriptions.lk (Sri Lanka Inscriptions, IAHS): **best E1–E2 source, permission pending**
+- 1,534 inscriptions (Early Brahmi 3rd c. BC–1st c. AD; Late Brahmi 1st–3rd c. AD) from *Inscriptions of Ceylon* Vols I, II.1, II.2 and *Epigraphical Notes*. Each record has an **estampage image + line-by-line transliteration**, period, script, language and site.
+- "All rights reserved"; published with the Department of Archaeology's permission. **Do not bulk-download until IAHS grants permission.** Draft request: `supervisor_pack/Email_to_IAHS_inscriptions_lk.txt` (info@inscriptions.lk).
+- Prototype (1 record, No. 24): `data/tools/translit.py` splits transliterations into aksharas (e.g. line 1 = 12 aksharas: na ka ma ha ra ji ca la ḍa ha ga ma); box detection gets the line spacing right on these tighter, lighter estampages but needs its stroke threshold tuned before transliteration-to-box alignment.
