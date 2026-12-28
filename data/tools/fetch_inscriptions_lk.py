@@ -25,6 +25,7 @@ import re
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -35,7 +36,8 @@ UA = "Mozilla/5.0 (academic research; slow single-connection download)"
 def get(url, binary=False, tries=3):
     for k in range(tries):
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": UA})
+            safe_url = urllib.parse.quote(url, safe=":/?&=%#")  # file names may contain spaces
+            req = urllib.request.Request(safe_url, headers={"User-Agent": UA})
             with urllib.request.urlopen(req, timeout=60) as r:
                 data = r.read()
             return data if binary else data.decode("utf-8", "replace")
@@ -115,6 +117,29 @@ def main():
     rec_path = out / "records.jsonl"
     if rec_path.exists():
         done = {json.loads(l)["id"] for l in open(rec_path, encoding="utf-8") if l.strip()}
+    # Repair pass: re-download images missing from records saved earlier
+    if rec_path.exists():
+        recs = [json.loads(l) for l in open(rec_path, encoding="utf-8") if l.strip()]
+        changed = False
+        for r in recs:
+            if len(r.get("image_files", [])) < len(r.get("images", [])):
+                local = []
+                for url in r["images"]:
+                    fn = out / "images" / url.rsplit("/", 1)[-1]
+                    if not fn.exists():
+                        data = get(url, binary=True)
+                        pause()
+                        if data:
+                            fn.write_bytes(data)
+                    if fn.exists():
+                        local.append(fn.name)
+                r["image_files"] = local
+                changed = True
+        if changed:
+            with open(rec_path, "w", encoding="utf-8") as fo:
+                for r in recs:
+                    fo.write(json.dumps(r, ensure_ascii=False) + "\n")
+            print("repaired missing images in earlier records", flush=True)
     todo = [i for i in ids if i not in done]
     if a.limit:
         todo = todo[: a.limit]
