@@ -49,3 +49,27 @@ data/external/
 supervisor_pack/
 .playwright-mcp/
 experiments/*/cleaned_samples/
+
+# ---- Sensitive / third-party material (added 2026-12-29) ----
+# Personal documents (proposal with name/ID; supervisor correspondence)
+248284B - Draft.pdf
+proposal/*.pdf
+supervisor_pack/
+# Any PDF at the repo root (third-party papers belong in literature/papers/, which is ignored)
+/*.pdf
+# Fonts with restrictive licences (Iskoola Pota)
+*.TTF
+*.ttf
+# Original UoM template copy (reference only)
+uom_template_original/
+# IAHS / db.inscriptions.lk derived material (transliterations, crops): private research copy only
+data/annotations/db_aligned_project*.json
+data/annotations/*review*.csv.private
+# Any images anywhere in the repo (plates, crops, estampages, chart glyphs, screenshots)
+*.png
+*.jpg
+*.jpeg
+*.tif
+*.tiff
+!data/tools/via/**
+data/reviewed csv/
